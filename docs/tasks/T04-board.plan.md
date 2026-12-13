@@ -22,7 +22,7 @@
 1. **Podwójne ładowanie w `StrictMode`** (efekt uruchamiany 2×) zostawia nieaktualny stan → zadanie 3: flaga `cancelled` w efekcie; test U5 przechodzi pod `StrictMode` (renderuj w teście z `<StrictMode>`).
 2. **Podwójne wysłanie formularza** (Enter + klik w trakcie zapisu) tworzy dwa pomysły → zadanie 4: przycisk i Enter zablokowane, gdy `submitting`; test: dwa szybkie Entery → jedna karta.
 3. **Komunikat błędu zostaje po poprawce** → zadanie 4: błędy czyszczone przy kolejnym wysłaniu; test: U3, potem poprawny tytuł → brak komunikatu.
-4. **Tytuł z samych spacji w środku słów** (np. 60 znaków bez spacji) rozpycha siatkę → zadanie 5: `min-width: 0` na elemencie siatki + `overflow-wrap: anywhere`; sprawdzenie ręczne 360 px.
+4. **Długie słowo bez spacji w tytule** (np. 60 znaków) rozpycha siatkę → zadanie 5: `min-width: 0` na elemencie siatki + `overflow-wrap: anywhere`; sprawdzenie ręczne 360 px.
 5. **Zmiana listy w innej karcie przeglądarki** nie jest widoczna do przeładowania → poza zakresem T04 (nasłuch `storage` rozważymy później); tylko odnotuj w raporcie, jeśli zauważysz.
 
 ---
