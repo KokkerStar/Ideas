@@ -86,15 +86,31 @@ type IdeasBackup = {    // plik eksportu/importu, nie zapisywany w storage
 | ID  | Zadanie | Zależy od |
 | --- | ------- | --------- |
 | T01 | Szkielet projektu + CI (Vite + React + TS + Vitest + ESLint + Prettier) | — |
-| T02 | Domena: `Idea`, walidacja i normalizacja (`createIdea`, `updateIdea`), filtr i wyszukiwanie, losowanie | T01 |
+| T02 | Domena: `Idea`, walidacja i normalizacja (`createIdea`, `updateIdea`, tagi) | T01 |
 | T03 | Storage: `IdeaRepository` + localStorage + in-memory, wspólne testy kontraktowe | T02 |
 | T04 | Serwis pomysłów + tablica kart + szybkie dodawanie (pierwszy widoczny efekt; kierunek wizualny) | T03 |
 | T05 | Edycja, zmiana statusu i usuwanie pomysłu | T04 |
-| T06 | Filtry (status, tag), wyszukiwarka i „Losuj pomysł” | T05 |
-| T07 | Eksport i import kopii JSON | T05 |
+| T06 | Filtry (status, tag), wyszukiwarka i „Losuj pomysł” — z czystymi funkcjami domeny (`filterIdeas`, `pickRandomIdea`) | T04 |
+| T07 | Eksport i import kopii JSON — z walidacją i scalaniem w domenie (`parseBackup`, `mergeIdeas`) | T04 |
 | T08 | (po MVP) PWA + hosting GitHub Pages | T07 |
 
+Podział sprawdzony skillem `writing-plans` („Task Right-Sizing”): każde zadanie kończy się samodzielnie testowalnym efektem, a logika domeny trafia do zadania, które jej używa (filtr i losowanie w T06, format kopii w T07). T05–T07 zależą tylko od T04, więc ich kolejność można zmienić.
+
 Specyfikacje: `docs/tasks/`. Kolejną specyfikację Architekt pisze po merge poprzedniego zadania; zadanie z kilkoma warstwami dostaje plan `TNN-slug.plan.md`.
+
+## Skille kandydaci
+
+Wynik `find-skills` (skills.sh, 2026-12-13; liczba instalacji). Włączone skille: `AGENTS.md` → „Skille”. Poniższe dodajemy, gdy pojawi się potrzeba, po akceptacji Dawida.
+
+| Skill | Instalacje | Kiedy warto |
+| ----- | ---------- | ----------- |
+| `anthropics/skills@webapp-testing` | 231K | testy UI w prawdziwej przeglądarce (Playwright), jeśli RTL w `jsdom` przestanie wystarczać |
+| `obra/superpowers@verification-before-completion` | 315K | gdy raporty Budowniczego deklarują ✅ bez dowodu |
+| `mattpocock/skills@diagnosing-bugs` | 1.0M | przy pierwszym trudnym błędzie |
+| `mattpocock/skills@code-review` | 1.0M | gdy review Architekta potrzebuje stałej listy kontrolnej poza specyfikacją |
+| `addyosmani/web-quality-skills@accessibility` | 81K | pełny audyt WCAG 2.2 przed publikacją (T08) |
+
+Pominięte: `brainstorming` (zakres już ustalony), `subagent-driven-development` / `executing-plans` (plan wykonuje Budowniczy w naszym cyklu), skille Next.js i deployu Vercel (inny stack).
 
 ## Decyzje
 
@@ -103,8 +119,8 @@ Wiersze `propozycja` czekają na akceptację Dawida; zmiana na `zatwierdzone` ty
 | Data | Decyzja | Status |
 | ---- | ------- | ------ |
 | 2026-12-13 | D1. Role, cykl zadania i formaty wg `AGENTS.md`; `CLAUDE.md` tylko importuje `AGENTS.md` | propozycja |
-| 2026-12-13 | D2. Lekki proces na start: pakiet przekazania w `AGENTS.md` (bez osobnego `docs/process/`), plan `.plan.md` tylko dla zadań wielowarstwowych, CI bez checku zakresu plików i granic warstw (dodamy, gdy pojawi się problem) | propozycja |
-| 2026-12-13 | D3. Skille w `.claude/skills/`: `duet-workflow`, `writing-for-agents`, `writing-plans`, `tdd`, `frontend-design`, `find-skills`, `handoff` | propozycja |
+| 2026-12-13 | D2. Lekki proces na start: pakiet przekazania w `AGENTS.md` (bez osobnego `docs/process/`), plan `.plan.md` tylko dla zadań wielowarstwowych, T01 z planem `T01-scaffold.plan.md` (pierwsze zadanie na nowym repo), CI bez checku zakresu plików i granic warstw (dodamy, gdy pojawi się problem) | propozycja |
+| 2026-12-13 | D3. Skille w `.claude/skills/`: `duet-workflow`, `writing-for-agents`, `writing-plans`, `tdd`, `frontend-design`, `find-skills`, `handoff` oraz z `find-skills`: `vercel-react-best-practices` (985K instalacji) i `web-design-guidelines` (977K) | propozycja |
 | 2026-12-13 | D4. Stack jak w Learnter: Vite 7 + `@rollup/wasm-node`, TypeScript `~6.0`, Node 26 LTS przez `fnm`; LF w repo | propozycja |
 | 2026-12-13 | D5. Storage: `localStorage` (jeden klucz z tablicą `Idea[]` i wersją schematu) za interfejsem `IdeaRepository`; IndexedDB dopiero, gdy dane lub funkcje tego wymagają | propozycja |
 | 2026-12-13 | D6. Kategoria = wolne tagi (wiele na pomysł) + kolor karty z palety 8 nazw; bez osobnej encji „kategoria” | propozycja |

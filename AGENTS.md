@@ -89,7 +89,9 @@ Skille projektu leżą w `.claude/skills/`. Wywołuj je narzędziem Skill w sytu
 | `writing-for-agents` | Architekt | każdy tekst czytany przez agenta: `AGENTS.md`, `PLAN.md`, specyfikacja, plan, polecenie dla Budowniczego |
 | `writing-plans` | Architekt | rozbicie etapu na zadania albo zadanie z kilkoma warstwami → `docs/tasks/TNN-slug.plan.md` |
 | `tdd` | Budowniczy | każda zmiana w `src/domain/` i `src/storage/`: test czerwony → zielony → refaktor |
-| `frontend-design` | Budowniczy; Architekt w review | nowy widok albo zmiana wyglądu w `src/ui/` |
+| `frontend-design` | Budowniczy | nowy widok albo zmiana wyglądu w `src/ui/` |
+| `vercel-react-best-practices` | Budowniczy; Architekt w review | komponenty i hooki w `src/ui/` |
+| `web-design-guidelines` | Architekt w review; Budowniczy przed PR | review UI zadania (dostępność, formularze, fokus, typografia) na plikach z `src/ui/` |
 | `find-skills` | obaj | przed wyborem biblioteki lub wzorca i przy nietypowym problemie |
 | `handoff` | odchodząca sesja | przekazanie pracy nowej sesji tej samej roli, gdy zostaje wiedza spoza repo |
 
@@ -98,7 +100,9 @@ Dopasowanie do naszego cyklu:
 - **writing-plans** — plan ląduje w `docs/tasks/TNN-slug.plan.md` (wskaźnik w „Kroki” specyfikacji), nie w `docs/superpowers/plans/`. Odwołania do `superpowers:*` i sekcję „Execution Handoff” pomijamy: plan wykonuje Budowniczy po akceptacji Dawida. Małe zadanie obywa się samą specyfikacją.
 - **tdd** — „seams” do testów wskazuje specyfikacja (Kontrakty / Kryteria); Budowniczy ich nie uzgadnia osobno z Dawidem.
 - **frontend-design** — kierunek wizualny z `PLAN.md` („Wygląd”); bez bibliotek UI i CSS bez decyzji w `PLAN.md`.
-- **find-skills** — `npx skills find <zapytanie>` albo [skills.sh](https://skills.sh/); rekomenduj skille z 1K+ instalacji z zaufanych źródeł. Dodanie skilla do repo = akceptacja Dawida + wiersz w tej tabeli i w „Decyzjach”.
+- **vercel-react-best-practices** — reguły dla React SPA; reguły Next.js i serwerowe (`server-*`, RSC, `next/*`) pomijamy.
+- **web-design-guidelines** — reguły z dołączonego `references/command.md`, bez pobierania z sieci; uwagi trafiają do komentarza review w formacie `plik:linia`.
+- **find-skills** — `npx skills find <zapytanie>` albo [skills.sh](https://skills.sh/); rekomenduj skille z 1K+ instalacji z zaufanych źródeł. Dodanie skilla do repo = akceptacja Dawida + wiersz w tej tabeli i w „Decyzjach”. Kandydaci na później: `PLAN.md` → „Skille kandydaci”.
 - **handoff** — dokument z datą i wskaźnikami (spec, PR, SHA) zamiast kopii; bez sekretów i danych osobowych.
 
 ## Środowisko Budowniczego

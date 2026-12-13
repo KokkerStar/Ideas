@@ -17,6 +17,8 @@ Repo zawiera działający szkielet aplikacji web (Vite 7 + React + TypeScript st
 
 ## Kroki
 
+Szczegóły kroków, komendy i treść testów: [`T01-scaffold.plan.md`](T01-scaffold.plan.md).
+
 1. **Node.** W nowym oknie PowerShell w katalogu repo: `fnm install 26`, potem `fnm use 26`. Gotowe, gdy `node -v` → `v26.x.x`, a `npm -v` i `npx -v` zwracają numer wersji. (Brak `fnm`: instalacja jak w Learnter `docs/tasks/T01-scaffold.md`, krok 0.)
 2. **Końce linii przed pierwszym plikiem.** `git config core.autocrlf false` (`.gitattributes` jest już w repo). Gotowe, gdy `git config core.autocrlf` → `false`.
 3. **Szablon.** Poza repo: `npm create vite@7 ideas-tmp -- --template react-ts`; przenieś pliki do repo i dostosuj wg „Pliki” i „Ograniczenia”. Gotowe, gdy `npm install` przechodzi, a w `node_modules` nie ma plików `*.node` (`Get-ChildItem node_modules -Recurse -Filter *.node` → brak wyników).
