@@ -1,0 +1,130 @@
+# PLAN.md — Ideas, MVP (Etap 1)
+
+Jedno źródło prawdy dla zakresu, stacku, modelu danych i decyzji. Każda sekcja ma status **[zatwierdzone]** albo **[zatwierdzone]** (czeka na akceptację Dawida).
+
+## Zakres MVP [zatwierdzone]
+
+1. **Szybkie dodawanie** — pole „Nowy pomysł” zawsze na górze tablicy: tytuł + Enter zapisuje; opcjonalnie opis, tagi i kolor karty.
+2. **Tablica kart** — responsywna siatka kafelków, najnowsze na górze; kolor karty, tagi, skrót opisu.
+3. **Edycja, status, usuwanie** — edycja wszystkich pól; status `nowy` / `wykorzystany` / `archiwum`; usuwanie z potwierdzeniem.
+4. **Filtrowanie i wyszukiwanie** — po statusie (domyślnie bez archiwum), po tagu (klik w tag) i tekstem (tytuł, opis, tagi); **„Losuj pomysł”** z aktualnie widocznych kart.
+5. **Trwały zapis lokalny** w przeglądarce + **eksport/import JSON** (kopia i przeniesienie między urządzeniami).
+
+Poza MVP (architektura ma je umożliwić bez przebudowy): PWA i hosting HTTPS (telefon), tryb ciemny, przypinanie i ręczna kolejność kart, synchronizacja między urządzeniami.
+
+## Stack [zatwierdzone]
+
+- Web SPA: **React 19 + TypeScript (strict) + Vite 7**. Vite 7 z `rollup` nadpisanym na `@rollup/wasm-node` (Windows Application Control blokuje moduły `.node`; Vite 8 używa natywnego `rolldown`). TypeScript `~6.0` (zakres wspierany przez `typescript-eslint`). Ten sam zestaw działa w Learnter.
+- Node.js **26 LTS** (`.nvmrc`), przez `fnm`.
+- Testy: **Vitest**; komponenty: React Testing Library + `user-event` w `jsdom` włączanym per plik (`// @vitest-environment jsdom`).
+- Lint/format: **ESLint + Prettier**.
+- Style: zwykły CSS (CSS custom properties dla palety i odstępów), bez bibliotek UI.
+- Zależności runtime: tylko `react`, `react-dom`.
+
+## Architektura [zatwierdzone]
+
+```
+src/
+  domain/   # typ Idea, walidacja i normalizacja, filtr/wyszukiwanie, losowanie, format kopii — czyste funkcje
+  storage/  # interfejs IdeaRepository + implementacje: localStorage, in-memory (testy)
+  app/      # serwis pomysłów: use-case'y łączące domenę i storage, powiadamianie widoków o zmianach
+  ui/       # komponenty React; korzystają z app/ i typów domain/
+  main.tsx  # jedyne miejsce składania storage → app → ui
+```
+
+Kierunek zależności: `ui → app → domain`, `app → storage`. `domain` nie importuje innych warstw. Funkcje domeny dostają `now` i `newId` w argumentach (deterministyczne testy).
+
+## Model danych [zatwierdzone]
+
+```ts
+type IdeaStatus = 'new' | 'used' | 'archived';
+
+type IdeaColor = 'sand' | 'rose' | 'peach' | 'lemon' | 'mint' | 'sky' | 'lavender' | 'stone';
+
+type Idea = {
+  id: string;           // UUID (crypto.randomUUID)
+  title: string;        // przycięty, 1–120 znaków
+  description: string;  // przycięty, 0–2000 znaków ('' = brak)
+  tags: string[];       // przycięte, małe litery, unikalne, 1–30 znaków każdy, maks. 10
+  color: IdeaColor;     // domyślnie 'sand'
+  status: IdeaStatus;   // nowy pomysł: 'new'
+  createdAt: number;    // epoch ms
+  updatedAt: number;    // epoch ms, zmienia się przy każdej edycji
+};
+
+type IdeasBackup = {    // plik eksportu/importu, nie zapisywany w storage
+  format: 'ideas-backup';
+  version: 1;
+  exportedAt: number;   // epoch ms
+  ideas: Idea[];        // wszystkie, także archiwum
+};
+```
+
+- Kolor to nazwa z palety, a nie hex: paleta w CSS może się zmienić (np. tryb ciemny) bez migracji danych.
+- Kolejność tablicy: `createdAt` malejąco; edycja nie przesuwa karty.
+
+## Wygląd [zatwierdzone]
+
+- Spokojna, jasna tablica: tło w ciepłej szarości, karty w 8 pastelowych kolorach palety, zaokrąglone rogi, delikatny cień, hojne odstępy.
+- Typografia systemowa (bez pobieranych fontów); tytuł karty wyraźny, opis przycięty do 4 linii na karcie (pełny w edycji).
+- Siatka `auto-fill` (karta min. ~240 px): 1 kolumna na telefonie, 3–4 na desktopie.
+- Status widoczny bez koloru tekstu (etykieta / przygaszenie archiwum), żeby kolor karty niósł tylko kategorię.
+
+## Przypadki brzegowe [zatwierdzone]
+
+- **Pusty stan** — pusta tablica i brak wyników filtra mają osobne komunikaty z jedną akcją (dodaj pomysł / wyczyść filtry).
+- **Niepoprawne dane wejściowe** — pusty tytuł po przycięciu blokuje zapis; tagi deduplikowane bez względu na wielkość liter; nadmiar znaków/tagów → komunikat, nie cięcie po cichu.
+- **Wyszukiwanie** — bez względu na wielkość liter i polskie znaki („zolw” znajduje „Żółw”); pusta fraza = brak filtra.
+- **Losowanie** — 0 widocznych kart: przycisk nieaktywny; 1 karta: zawsze ona; ≥ 2: nie powtarza poprzednio wylosowanej.
+- **Uszkodzony zapis** — nieczytelne dane w storage: aplikacja pokazuje błąd i nie nadpisuje ich pustą listą.
+- **Błąd zapisu** (np. brak miejsca, tryb prywatny) — komunikat `role="alert"`, stan w UI zgodny z tym, co faktycznie zapisano.
+- **Import** — walidacja całego pliku przed zapisem (wszystko albo nic); obcy/nowszy format odrzucony z czytelnym komunikatem; podgląd liczby dodanych/zaktualizowanych pomysłów przed potwierdzeniem.
+- **Długie teksty** — długi tytuł i słowa bez spacji zawijają się na karcie bez poziomego przewijania przy 360 px.
+
+## Zadania [zatwierdzone]
+
+| ID  | Zadanie | Zależy od |
+| --- | ------- | --------- |
+| T01 | Szkielet projektu + CI (Vite + React + TS + Vitest + ESLint + Prettier) | — |
+| T02 | Domena: `Idea`, walidacja i normalizacja (`createIdea`, `updateIdea`, tagi) | T01 |
+| T03 | Storage: `IdeaRepository` + localStorage + in-memory, wspólne testy kontraktowe | T02 |
+| T04 | Serwis pomysłów + tablica kart + szybkie dodawanie (pierwszy widoczny efekt; kierunek wizualny) | T03 |
+| T05 | Edycja, zmiana statusu i usuwanie pomysłu | T04 |
+| T06 | Filtry (status, tag), wyszukiwarka i „Losuj pomysł” — z czystymi funkcjami domeny (`filterIdeas`, `pickRandomIdea`) | T04 |
+| T07 | Eksport i import kopii JSON — z walidacją i scalaniem w domenie (`parseBackup`, `mergeIdeas`) | T04 |
+| T08 | (po MVP) PWA + hosting GitHub Pages | T07 |
+
+Podział sprawdzony skillem `writing-plans` („Task Right-Sizing”): każde zadanie kończy się samodzielnie testowalnym efektem, a logika domeny trafia do zadania, które jej używa (filtr i losowanie w T06, format kopii w T07). T05–T07 zależą tylko od T04, więc ich kolejność można zmienić.
+
+Specyfikacje: `docs/tasks/`. Kolejną specyfikację Architekt pisze po merge poprzedniego zadania; zadanie z kilkoma warstwami dostaje plan `TNN-slug.plan.md`.
+
+## Skille kandydaci
+
+Wynik `find-skills` (skills.sh, 2026-12-13; liczba instalacji). Włączone skille: `AGENTS.md` → „Skille”. Poniższe dodajemy, gdy pojawi się potrzeba, po akceptacji Dawida.
+
+| Skill | Instalacje | Kiedy warto |
+| ----- | ---------- | ----------- |
+| `anthropics/skills@webapp-testing` | 231K | testy UI w prawdziwej przeglądarce (Playwright), jeśli RTL w `jsdom` przestanie wystarczać |
+| `obra/superpowers@verification-before-completion` | 315K | gdy raporty Budowniczego deklarują ✅ bez dowodu |
+| `mattpocock/skills@diagnosing-bugs` | 1.0M | przy pierwszym trudnym błędzie |
+| `mattpocock/skills@code-review` | 1.0M | gdy review Architekta potrzebuje stałej listy kontrolnej poza specyfikacją |
+| `addyosmani/web-quality-skills@accessibility` | 81K | pełny audyt WCAG 2.2 przed publikacją (T08) |
+
+Pominięte: `brainstorming` (zakres już ustalony), `subagent-driven-development` / `executing-plans` (plan wykonuje Budowniczy w naszym cyklu), skille Next.js i deployu Vercel (inny stack).
+
+## Decyzje
+
+Nowe wiersze dostają status `propozycja`; zmiana na `zatwierdzone` tylko po słowach Dawida.
+
+| Data | Decyzja | Status |
+| ---- | ------- | ------ |
+| 2026-12-13 | D1. Role, cykl zadania i formaty wg `AGENTS.md`; `CLAUDE.md` tylko importuje `AGENTS.md` | zatwierdzone |
+| 2026-12-13 | D2. Lekki proces na start: pakiet przekazania w `AGENTS.md` (bez osobnego `docs/process/`), plan `.plan.md` tylko dla zadań wielowarstwowych, T01 z planem `T01-scaffold.plan.md` (pierwsze zadanie na nowym repo), CI bez checku zakresu plików i granic warstw (dodamy, gdy pojawi się problem) | zatwierdzone |
+| 2026-12-13 | D3. Skille w `.claude/skills/`: `duet-workflow`, `writing-for-agents`, `writing-plans`, `tdd`, `frontend-design`, `find-skills`, `handoff` oraz z `find-skills`: `vercel-react-best-practices` (985K instalacji) i `web-design-guidelines` (977K) | zatwierdzone |
+| 2026-12-13 | D4. Stack jak w Learnter: Vite 7 + `@rollup/wasm-node`, TypeScript `~6.0`, Node 26 LTS przez `fnm`; LF w repo | zatwierdzone |
+| 2026-12-13 | D5. Storage: `localStorage` (jeden klucz z tablicą `Idea[]` i wersją schematu) za interfejsem `IdeaRepository`; IndexedDB dopiero, gdy dane lub funkcje tego wymagają | zatwierdzone |
+| 2026-12-13 | D6. Kategoria = wolne tagi (wiele na pomysł) + kolor karty z palety 8 nazw; bez osobnej encji „kategoria” | zatwierdzone |
+| 2026-12-13 | D7. Status `new` / `used` / `archived`; archiwum ukryte w domyślnym filtrze; usuwanie trwałe po potwierdzeniu | zatwierdzone |
+| 2026-12-13 | D8. Import scala po `id`: nowsze `updatedAt` wygrywa, nowe pomysły dochodzą, nic nie jest usuwane | zatwierdzone |
+| 2026-12-13 | D9. Teksty UI po polsku wpisane w komponentach (bez i18n); nazwa aplikacji „Ideas” | zatwierdzone |
+| 2026-12-13 | D10. PWA i hosting (GitHub Pages) po MVP jako T08; dane zostają lokalne na każdym urządzeniu | zatwierdzone |
