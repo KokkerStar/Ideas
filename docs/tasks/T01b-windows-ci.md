@@ -2,7 +2,7 @@
 
 ## Status
 
-approved (wybór narzędzi delegowany przez Dawida, 2026-12-13)
+done (PR #4, review Architekta 2026-12-13)
 
 ## Cel
 

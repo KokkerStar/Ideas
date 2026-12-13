@@ -2,7 +2,7 @@
 
 ## Status
 
-approved (Dawid, 2026-12-13)
+done (PR #2, review Architekta 2026-12-13)
 
 ## Cel
 
