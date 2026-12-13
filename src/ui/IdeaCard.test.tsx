@@ -1,0 +1,329 @@
+// @vitest-environment jsdom
+import { StrictMode } from 'react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createIdeaService } from '../app';
+import { type Idea } from '../domain';
+import { createInMemoryIdeaRepository, type IdeaRepository } from '../storage';
+import App from './App';
+
+afterEach(cleanup);
+
+function makeIdea(overrides: Partial<Idea> & Pick<Idea, 'id' | 'title'>): Idea {
+  return {
+    description: '',
+    tags: [],
+    color: 'sand',
+    status: 'new',
+    createdAt: 1,
+    updatedAt: 1,
+    ...overrides,
+  };
+}
+
+function renderApp(repo: IdeaRepository) {
+  let seq = 10;
+  const ideaService = createIdeaService({
+    repo,
+    now: () => ++seq,
+    newId: () => `id-${seq}`,
+  });
+
+  render(
+    <StrictMode>
+      <App ideaService={ideaService} />
+    </StrictMode>,
+  );
+
+  return { ideaService };
+}
+
+describe('IdeaCard', () => {
+  it('T05-U1: edits title in place, saves changes, and restores focus to Edit button', async () => {
+    const user = userEvent.setup();
+    const repo = createInMemoryIdeaRepository([makeIdea({ id: 'a', title: 'Apka' })]);
+    renderApp(repo);
+
+    await user.click(await screen.findByRole('button', { name: 'Edytuj: Apka' }));
+
+    const article = screen.getByRole('article');
+    const titleInput = within(article).getByLabelText('Tytuł') as HTMLInputElement;
+    expect(titleInput.value).toBe('Apka');
+    expect(document.activeElement).toBe(titleInput);
+
+    await user.clear(titleInput);
+    await user.type(titleInput, 'Apka 2');
+    await user.click(within(article).getByRole('button', { name: 'Zapisz zmiany' }));
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Apka 2' })).toBeDefined();
+    const editButton = screen.getByRole('button', { name: 'Edytuj: Apka 2' });
+    expect(document.activeElement).toBe(editButton);
+  });
+
+  it('T05-U2: shows validation error on empty title and restores old title on cancel', async () => {
+    const user = userEvent.setup();
+    const repo = createInMemoryIdeaRepository([makeIdea({ id: 'a', title: 'Apka' })]);
+    renderApp(repo);
+
+    await user.click(await screen.findByRole('button', { name: 'Edytuj: Apka' }));
+
+    const article = screen.getByRole('article');
+    const titleInput = within(article).getByLabelText('Tytuł') as HTMLInputElement;
+    await user.clear(titleInput);
+    await user.click(within(article).getByRole('button', { name: 'Zapisz zmiany' }));
+
+    expect(await within(article).findByText('Wpisz tytuł pomysłu.')).toBeDefined();
+    expect(titleInput.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(titleInput);
+
+    await user.click(within(article).getByRole('button', { name: 'Anuluj' }));
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Apka' })).toBeDefined();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edytuj: Apka' }));
+  });
+
+  it('T05-U3 & RF4: Escape in title cancels edit and restores focus; Escape in description stays in edit mode', async () => {
+    const user = userEvent.setup();
+    const repo = createInMemoryIdeaRepository([
+      makeIdea({ id: 'a', title: 'Apka', description: 'Stary opis' }),
+    ]);
+    renderApp(repo);
+
+    await user.click(await screen.findByRole('button', { name: 'Edytuj: Apka' }));
+
+    const article = screen.getByRole('article');
+    const descriptionInput = within(article).getByLabelText('Opis') as HTMLTextAreaElement;
+    await user.click(descriptionInput);
+    await user.type(descriptionInput, ' dopisane');
+    await user.keyboard('{Escape}');
+
+    expect(within(article).getByLabelText('Opis')).toBe(descriptionInput);
+    expect(descriptionInput.value).toBe('Stary opis dopisane');
+
+    const titleInput = within(article).getByLabelText('Tytuł') as HTMLInputElement;
+    await user.click(titleInput);
+    await user.type(titleInput, ' zmienione');
+    await user.keyboard('{Escape}');
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Apka' })).toBeDefined();
+    expect(screen.getByText('Stary opis')).toBeDefined();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edytuj: Apka' }));
+  });
+
+  it('T05-U4: edits tags and card color and updates rendered card', async () => {
+    const user = userEvent.setup();
+    const repo = createInMemoryIdeaRepository([
+      makeIdea({ id: 'a', title: 'Apka', color: 'sand' }),
+    ]);
+    renderApp(repo);
+
+    await user.click(await screen.findByRole('button', { name: 'Edytuj: Apka' }));
+
+    const article = screen.getByRole('article');
+    const tagsInput = within(article).getByLabelText('Tagi');
+    await user.type(tagsInput, 'web, Nowy');
+    await user.click(within(article).getByRole('radio', { name: 'Niebo' }));
+    await user.click(within(article).getByRole('button', { name: 'Zapisz zmiany' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('article').classList.contains('card--sky')).toBe(true);
+    });
+
+    const tagItems = within(screen.getByRole('article')).getAllByRole('listitem');
+    expect(tagItems.map((item) => item.textContent)).toEqual(['#web', '#nowy']);
+  });
+
+  it('T05-U5: changes status to used via select, displays badge, and persists to repo', async () => {
+    const user = userEvent.setup();
+    const repo = createInMemoryIdeaRepository([makeIdea({ id: 'a', title: 'Apka' })]);
+    renderApp(repo);
+
+    const statusSelect = (await screen.findByLabelText('Status: Apka')) as HTMLSelectElement;
+    await user.selectOptions(statusSelect, 'used');
+
+    const article = screen.getByRole('article');
+    expect(
+      await within(article).findByText('Wykorzystany', { selector: ':not(option)' }),
+    ).toBeDefined();
+    expect((await repo.list())[0]?.status).toBe('used');
+  });
+
+  it('T05-U6: changes status to archived, applies card--archived class and displays badge', async () => {
+    const user = userEvent.setup();
+    const repo = createInMemoryIdeaRepository([makeIdea({ id: 'a', title: 'Apka' })]);
+    renderApp(repo);
+
+    const statusSelect = (await screen.findByLabelText('Status: Apka')) as HTMLSelectElement;
+    await user.selectOptions(statusSelect, 'archived');
+
+    const article = screen.getByRole('article');
+    await waitFor(() => {
+      expect(article.classList.contains('card--archived')).toBe(true);
+    });
+    expect(within(article).getByText('Archiwum', { selector: ':not(option)' })).toBeDefined();
+  });
+
+  it('T05-U7: confirms deletion with focus on Cancel, deletes on confirm, and moves focus to board section', async () => {
+    const user = userEvent.setup();
+    const repo = createInMemoryIdeaRepository([makeIdea({ id: 'a', title: 'Apka' })]);
+    renderApp(repo);
+
+    await user.click(await screen.findByRole('button', { name: 'Usuń: Apka' }));
+
+    const article = screen.getByRole('article');
+    expect(
+      within(article).getByText('Usunąć ten pomysł? Tej operacji nie można cofnąć.'),
+    ).toBeDefined();
+    const cancelButton = within(article).getByRole('button', { name: 'Anuluj' });
+    expect(document.activeElement).toBe(cancelButton);
+
+    await user.click(within(article).getByRole('button', { name: 'Usuń na stałe' }));
+
+    await waitFor(() => {
+      expect(screen.queryAllByRole('article')).toHaveLength(0);
+    });
+    expect(await repo.list()).toEqual([]);
+    const boardSection = screen.getByRole('region', { name: 'Pomysły' });
+    expect(document.activeElement).toBe(boardSection);
+  });
+
+  it('T05-U8: cancels deletion, keeps card, and restores focus to Delete button', async () => {
+    const user = userEvent.setup();
+    const repo = createInMemoryIdeaRepository([makeIdea({ id: 'a', title: 'Apka' })]);
+    renderApp(repo);
+
+    await user.click(await screen.findByRole('button', { name: 'Usuń: Apka' }));
+    await user.click(screen.getByRole('button', { name: 'Anuluj' }));
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Apka' })).toBeDefined();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Usuń: Apka' }));
+  });
+
+  it('T05-U9: shows delete error alert and keeps card when repo.remove rejects', async () => {
+    const user = userEvent.setup();
+    const repo: IdeaRepository = {
+      ...createInMemoryIdeaRepository([makeIdea({ id: 'a', title: 'Apka' })]),
+      remove: () => Promise.reject(new Error('storage error')),
+    };
+    renderApp(repo);
+
+    await user.click(await screen.findByRole('button', { name: 'Usuń: Apka' }));
+    await user.click(screen.getByRole('button', { name: 'Usuń na stałe' }));
+
+    const article = screen.getByRole('article');
+    const alert = await within(article).findByRole('alert');
+    expect(alert.textContent).toContain('Nie udało się usunąć pomysłu. Spróbuj ponownie.');
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+  });
+
+  it('T05-U10: shows missing idea alert when status is changed on an idea removed externally', async () => {
+    const user = userEvent.setup();
+    const repo = createInMemoryIdeaRepository([makeIdea({ id: 'a', title: 'Apka' })]);
+    renderApp(repo);
+
+    const statusSelect = (await screen.findByLabelText('Status: Apka')) as HTMLSelectElement;
+    await repo.remove('a');
+
+    await user.selectOptions(statusSelect, 'used');
+
+    const article = screen.getByRole('article');
+    const alert = await within(article).findByRole('alert');
+    expect(alert.textContent).toContain('Ten pomysł już nie istnieje. Odśwież stronę.');
+  });
+
+  it('T05-RF1: preserves unsaved edit text on card A when card B status changes', async () => {
+    const user = userEvent.setup();
+    const repo = createInMemoryIdeaRepository([
+      makeIdea({ id: 'a', title: 'Karta A', createdAt: 2 }),
+      makeIdea({ id: 'b', title: 'Karta B', createdAt: 1 }),
+    ]);
+    renderApp(repo);
+
+    await user.click(await screen.findByRole('button', { name: 'Edytuj: Karta A' }));
+    const articles = screen.getAllByRole('article');
+    const titleInputA = within(articles[0]!).getByLabelText('Tytuł') as HTMLInputElement;
+    await user.type(titleInputA, ' w trakcie');
+
+    const statusSelectB = screen.getByLabelText('Status: Karta B') as HTMLSelectElement;
+    await user.selectOptions(statusSelectB, 'used');
+
+    await waitFor(() => {
+      expect(
+        within(screen.getAllByRole('article')[1]!).getByText('Wykorzystany', {
+          selector: ':not(option)',
+        }),
+      ).toBeDefined();
+    });
+
+    expect(titleInputA.value).toBe('Karta A w trakcie');
+  });
+
+  it('T05-RF2: ignores double click on permanent delete while removal is in progress', async () => {
+    const user = userEvent.setup();
+    const baseRepo = createInMemoryIdeaRepository([makeIdea({ id: 'a', title: 'Apka' })]);
+    let resolveRemove!: () => void;
+    const removeSpy = vi.fn(
+      (id: string) =>
+        new Promise<void>((resolve) => {
+          resolveRemove = () => {
+            void baseRepo.remove(id).then(resolve);
+          };
+        }),
+    );
+    const repo: IdeaRepository = { ...baseRepo, remove: removeSpy };
+    renderApp(repo);
+
+    await user.click(await screen.findByRole('button', { name: 'Usuń: Apka' }));
+    const confirmButton = screen.getByRole('button', {
+      name: 'Usuń na stałe',
+    }) as HTMLButtonElement;
+
+    await user.dblClick(confirmButton);
+
+    expect(removeSpy).toHaveBeenCalledTimes(1);
+    expect(confirmButton.disabled).toBe(true);
+
+    resolveRemove();
+    await waitFor(() => {
+      expect(screen.queryAllByRole('article')).toHaveLength(0);
+    });
+    expect(removeSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('T05-RF3: does not call repo.save on initial render or selecting the same status', async () => {
+    const user = userEvent.setup();
+    const baseRepo = createInMemoryIdeaRepository([
+      makeIdea({ id: 'a', title: 'Apka', status: 'new' }),
+    ]);
+    const saveSpy = vi.fn(baseRepo.save);
+    const repo: IdeaRepository = { ...baseRepo, save: saveSpy };
+    renderApp(repo);
+
+    const statusSelect = (await screen.findByLabelText('Status: Apka')) as HTMLSelectElement;
+    expect(saveSpy).not.toHaveBeenCalled();
+
+    await user.selectOptions(statusSelect, 'new');
+    expect(saveSpy).not.toHaveBeenCalled();
+  });
+
+  it('shows save error alert in edit mode and preserves input when repo.save rejects', async () => {
+    const user = userEvent.setup();
+    const repo: IdeaRepository = {
+      ...createInMemoryIdeaRepository([makeIdea({ id: 'a', title: 'Apka' })]),
+      save: () => Promise.reject(new Error('quota')),
+    };
+    renderApp(repo);
+
+    await user.click(await screen.findByRole('button', { name: 'Edytuj: Apka' }));
+    const article = screen.getByRole('article');
+    const titleInput = within(article).getByLabelText('Tytuł') as HTMLInputElement;
+    await user.clear(titleInput);
+    await user.type(titleInput, 'Nowy tytuł');
+    await user.click(within(article).getByRole('button', { name: 'Zapisz zmiany' }));
+
+    const alert = await within(article).findByRole('alert');
+    expect(alert.textContent).toContain('Nie udało się zapisać zmian. Spróbuj ponownie.');
+    expect(titleInput.value).toBe('Nowy tytuł');
+  });
+});

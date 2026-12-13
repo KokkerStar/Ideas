@@ -1,1 +1,1 @@
-export { createIdeaService, type IdeaService } from './ideaService';
+export { IdeaNotFoundError, createIdeaService, type IdeaService } from './ideaService';

@@ -1,3 +1,4 @@
+import { useCallback, useRef } from 'react';
 import { type IdeaService } from '../app';
 import { IdeaCard } from './IdeaCard';
 import { QuickAdd } from './QuickAdd';
@@ -7,6 +8,11 @@ import './App.css';
 
 export default function App({ ideaService }: { ideaService: IdeaService }) {
   const ideasState = useIdeas(ideaService);
+  const boardSectionRef = useRef<HTMLElement>(null);
+
+  const handleIdeaDeleted = useCallback(() => {
+    boardSectionRef.current?.focus();
+  }, []);
 
   return (
     <main className="app">
@@ -27,14 +33,19 @@ export default function App({ ideaService }: { ideaService: IdeaService }) {
       ) : (
         <>
           <QuickAdd ideaService={ideaService} />
-          <section className="board-section" aria-label={UI_MESSAGES.appTitle}>
+          <section
+            ref={boardSectionRef}
+            className="board-section"
+            tabIndex={-1}
+            aria-label={UI_MESSAGES.boardLabel}
+          >
             {ideasState.ideas.length === 0 ? (
               <p className="board-empty">{UI_MESSAGES.emptyBoard}</p>
             ) : (
               <ul className="board-grid">
                 {ideasState.ideas.map((idea) => (
                   <li key={idea.id} className="board-grid__item">
-                    <IdeaCard idea={idea} />
+                    <IdeaCard idea={idea} ideaService={ideaService} onDeleted={handleIdeaDeleted} />
                   </li>
                 ))}
               </ul>
