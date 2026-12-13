@@ -1,14 +1,238 @@
-import { useId } from 'react';
-import { type Idea } from '../domain';
+import { type ChangeEvent, useEffect, useId, useRef, useState } from 'react';
+import { IdeaNotFoundError, type IdeaService } from '../app';
+import {
+  IDEA_STATUSES,
+  type Idea,
+  type IdeaError,
+  type IdeaPatch,
+  type IdeaStatus,
+} from '../domain';
+import { IdeaEditor } from './IdeaEditor';
+import {
+  IDEA_STATUS_LABELS,
+  UI_MESSAGES,
+  deleteIdeaLabel,
+  editIdeaLabel,
+  statusIdeaLabel,
+} from './messages';
 
-export function IdeaCard({ idea }: { idea: Idea }) {
+type CardMode = 'view' | 'edit' | 'confirmDelete';
+type CardAlert = 'save' | 'delete' | 'missing' | null;
+
+type IdeaCardProps = {
+  idea: Idea;
+  ideaService: IdeaService;
+  onDeleted: () => void;
+};
+
+export function IdeaCard({ idea, ideaService, onDeleted }: IdeaCardProps) {
+  const [mode, setMode] = useState<CardMode>('view');
+  const [pending, setPending] = useState(false);
+  const [errors, setErrors] = useState<IdeaError[]>([]);
+  const [alert, setAlert] = useState<CardAlert>(null);
+
+  const pendingRef = useRef(false);
+  const returnFocusTargetRef = useRef<'edit' | 'delete' | null>(null);
+  const editButtonRef = useRef<HTMLButtonElement>(null);
+  const deleteButtonRef = useRef<HTMLButtonElement>(null);
+  const cancelDeleteButtonRef = useRef<HTMLButtonElement>(null);
+
   const titleId = useId();
+  const statusId = useId();
+
+  useEffect(() => {
+    if (mode === 'confirmDelete') {
+      cancelDeleteButtonRef.current?.focus();
+      return;
+    }
+
+    if (mode === 'view' && returnFocusTargetRef.current !== null) {
+      const target = returnFocusTargetRef.current;
+      returnFocusTargetRef.current = null;
+      if (target === 'edit') {
+        editButtonRef.current?.focus();
+      } else {
+        deleteButtonRef.current?.focus();
+      }
+    }
+  }, [mode]);
+
+  const cardClassName = `card card--${idea.color}${idea.status === 'archived' ? ' card--archived' : ''}`;
+  const alertMessage =
+    alert === 'missing'
+      ? UI_MESSAGES.notFoundError
+      : alert === 'save'
+        ? UI_MESSAGES.updateError
+        : alert === 'delete'
+          ? UI_MESSAGES.deleteError
+          : null;
+
+  function handleStartEdit() {
+    if (pendingRef.current) {
+      return;
+    }
+    setAlert(null);
+    setErrors([]);
+    setMode('edit');
+  }
+
+  function handleCancelEdit() {
+    if (pendingRef.current) {
+      return;
+    }
+    returnFocusTargetRef.current = 'edit';
+    setAlert(null);
+    setErrors([]);
+    setMode('view');
+  }
+
+  async function handleSaveEdit(patch: IdeaPatch) {
+    if (pendingRef.current) {
+      return;
+    }
+
+    pendingRef.current = true;
+    setPending(true);
+    setErrors([]);
+    setAlert(null);
+
+    try {
+      const result = await ideaService.update(idea.id, patch);
+      if (!result.ok) {
+        setErrors(result.errors);
+        return;
+      }
+      returnFocusTargetRef.current = 'edit';
+      setMode('view');
+    } catch (error) {
+      setAlert(error instanceof IdeaNotFoundError ? 'missing' : 'save');
+    } finally {
+      pendingRef.current = false;
+      setPending(false);
+    }
+  }
+
+  async function handleStatusChange(event: ChangeEvent<HTMLSelectElement>) {
+    const nextStatus = event.target.value as IdeaStatus;
+    if (nextStatus === idea.status || pendingRef.current) {
+      return;
+    }
+
+    pendingRef.current = true;
+    setPending(true);
+    setAlert(null);
+
+    try {
+      await ideaService.update(idea.id, { status: nextStatus });
+    } catch (error) {
+      setAlert(error instanceof IdeaNotFoundError ? 'missing' : 'save');
+    } finally {
+      pendingRef.current = false;
+      setPending(false);
+    }
+  }
+
+  function handleStartDelete() {
+    if (pendingRef.current) {
+      return;
+    }
+    setAlert(null);
+    setErrors([]);
+    setMode('confirmDelete');
+  }
+
+  function handleCancelDelete() {
+    if (pendingRef.current) {
+      return;
+    }
+    returnFocusTargetRef.current = 'delete';
+    setAlert(null);
+    setMode('view');
+  }
+
+  async function handleConfirmDelete() {
+    if (pendingRef.current) {
+      return;
+    }
+
+    pendingRef.current = true;
+    setPending(true);
+    setAlert(null);
+
+    try {
+      await ideaService.remove(idea.id);
+      onDeleted();
+    } catch {
+      setAlert('delete');
+      pendingRef.current = false;
+      setPending(false);
+    }
+  }
+
+  if (mode === 'edit') {
+    return (
+      <article className={cardClassName} aria-label={idea.title}>
+        {alertMessage !== null ? (
+          <p className="card__alert" role="alert">
+            {alertMessage}
+          </p>
+        ) : null}
+        <IdeaEditor
+          idea={idea}
+          onSave={handleSaveEdit}
+          onCancel={handleCancelEdit}
+          pending={pending}
+          errors={errors}
+        />
+      </article>
+    );
+  }
+
+  if (mode === 'confirmDelete') {
+    return (
+      <article className={cardClassName} aria-labelledby={titleId}>
+        <h2 id={titleId} className="card__title">
+          {idea.title}
+        </h2>
+        <p className="card__confirm-text">{UI_MESSAGES.deleteConfirmPrompt}</p>
+        {alertMessage !== null ? (
+          <p className="card__alert" role="alert">
+            {alertMessage}
+          </p>
+        ) : null}
+        <div className="card__confirm-actions">
+          <button
+            ref={cancelDeleteButtonRef}
+            type="button"
+            className="card__confirm-cancel"
+            disabled={pending}
+            onClick={handleCancelDelete}
+          >
+            {UI_MESSAGES.cancelButton}
+          </button>
+          <button
+            type="button"
+            className="card__confirm-delete"
+            disabled={pending}
+            onClick={handleConfirmDelete}
+          >
+            {UI_MESSAGES.deleteConfirmButton}
+          </button>
+        </div>
+      </article>
+    );
+  }
 
   return (
-    <article className={`card card--${idea.color}`} aria-labelledby={titleId}>
-      <h2 id={titleId} className="card__title">
-        {idea.title}
-      </h2>
+    <article className={cardClassName} aria-labelledby={titleId}>
+      <div className="card__header">
+        <h2 id={titleId} className="card__title">
+          {idea.title}
+        </h2>
+        {idea.status !== 'new' ? (
+          <span className="card__status">{IDEA_STATUS_LABELS[idea.status]}</span>
+        ) : null}
+      </div>
 
       {idea.description !== '' ? <p className="card__description">{idea.description}</p> : null}
 
@@ -21,6 +245,56 @@ export function IdeaCard({ idea }: { idea: Idea }) {
           ))}
         </ul>
       ) : null}
+
+      {alertMessage !== null ? (
+        <p className="card__alert" role="alert">
+          {alertMessage}
+        </p>
+      ) : null}
+
+      <div className="card__footer">
+        <button
+          ref={editButtonRef}
+          type="button"
+          className="card__action"
+          aria-label={editIdeaLabel(idea.title)}
+          disabled={pending}
+          onClick={handleStartEdit}
+        >
+          {UI_MESSAGES.editButton}
+        </button>
+
+        <div className="card__status-control">
+          <label className="visually-hidden" htmlFor={statusId}>
+            {statusIdeaLabel(idea.title)}
+          </label>
+          <select
+            id={statusId}
+            name="status"
+            className="card__status-select"
+            value={idea.status}
+            disabled={pending}
+            onChange={handleStatusChange}
+          >
+            {IDEA_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {IDEA_STATUS_LABELS[status]}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <button
+          ref={deleteButtonRef}
+          type="button"
+          className="card__action card__action--danger"
+          aria-label={deleteIdeaLabel(idea.title)}
+          disabled={pending}
+          onClick={handleStartDelete}
+        >
+          {UI_MESSAGES.deleteButton}
+        </button>
+      </div>
     </article>
   );
 }

@@ -1,8 +1,9 @@
 import { type FormEvent, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { type IdeaService } from '../app';
-import { DEFAULT_IDEA_COLOR, IDEA_COLORS, type IdeaColor, type IdeaError } from '../domain';
-import { IDEA_COLOR_LABELS, UI_MESSAGES, ideaErrorMessage } from './messages';
+import { DEFAULT_IDEA_COLOR, type IdeaColor, type IdeaError } from '../domain';
+import { ColorPicker, DescriptionField, TagsField } from './fields';
+import { UI_MESSAGES, ideaErrorMessage } from './messages';
 
 export function QuickAdd({ ideaService }: { ideaService: IdeaService }) {
   const [title, setTitle] = useState('');
@@ -22,18 +23,8 @@ export function QuickAdd({ ideaService }: { ideaService: IdeaService }) {
   const titleId = useId();
   const titleErrorId = useId();
   const detailsId = useId();
-  const descriptionId = useId();
-  const descriptionErrorId = useId();
-  const tagsId = useId();
-  const tagsHintId = useId();
-  const tagsErrorId = useId();
-  const colorName = useId();
 
   const titleErrors = errors.filter((error) => error.field === 'title');
-  const descriptionErrors = errors.filter((error) => error.field === 'description');
-  const tagsErrors = errors.filter((error) => error.field === 'tags');
-
-  const tagsDescribedBy = tagsErrors.length > 0 ? `${tagsHintId} ${tagsErrorId}` : tagsHintId;
 
   function focusFirstInvalidField(nextErrors: IdeaError[]) {
     const firstField = nextErrors[0]?.field;
@@ -142,78 +133,16 @@ export function QuickAdd({ ideaService }: { ideaService: IdeaService }) {
         ) : null}
 
         <div id={detailsId} className="quick-add__details" hidden={!detailsOpen}>
-          <div className="quick-add__field">
-            <label className="field-label" htmlFor={descriptionId}>
-              {UI_MESSAGES.descriptionLabel}
-            </label>
-            <textarea
-              ref={descriptionRef}
-              id={descriptionId}
-              name="description"
-              rows={3}
-              autoComplete="off"
-              className="field-control field-control--textarea"
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              aria-invalid={descriptionErrors.length > 0 ? 'true' : undefined}
-              aria-describedby={descriptionErrors.length > 0 ? descriptionErrorId : undefined}
-            />
-            {descriptionErrors.length > 0 ? (
-              <p id={descriptionErrorId} className="field-error" aria-live="polite">
-                {descriptionErrors.map(ideaErrorMessage).join(' ')}
-              </p>
-            ) : null}
-          </div>
+          <DescriptionField
+            value={description}
+            onChange={setDescription}
+            errors={errors}
+            inputRef={descriptionRef}
+          />
 
-          <div className="quick-add__field">
-            <label className="field-label" htmlFor={tagsId}>
-              {UI_MESSAGES.tagsLabel}
-            </label>
-            <input
-              ref={tagsRef}
-              id={tagsId}
-              name="tags"
-              type="text"
-              autoComplete="off"
-              className="field-control"
-              value={tagsText}
-              onChange={(event) => setTagsText(event.target.value)}
-              aria-invalid={tagsErrors.length > 0 ? 'true' : undefined}
-              aria-describedby={tagsDescribedBy}
-            />
-            <p id={tagsHintId} className="field-hint">
-              {UI_MESSAGES.tagsHint}
-            </p>
-            {tagsErrors.length > 0 ? (
-              <p id={tagsErrorId} className="field-error" aria-live="polite">
-                {tagsErrors.map(ideaErrorMessage).join(' ')}
-              </p>
-            ) : null}
-          </div>
+          <TagsField value={tagsText} onChange={setTagsText} errors={errors} inputRef={tagsRef} />
 
-          <fieldset className="color-picker">
-            <legend className="field-label">{UI_MESSAGES.colorLabel}</legend>
-            <div className="color-picker__options">
-              {IDEA_COLORS.map((swatch) => (
-                <label
-                  key={swatch}
-                  className={`color-swatch color-swatch--${swatch}`}
-                  title={IDEA_COLOR_LABELS[swatch]}
-                >
-                  <input
-                    type="radio"
-                    name={colorName}
-                    value={swatch}
-                    checked={color === swatch}
-                    onChange={() => setColor(swatch)}
-                    className="color-swatch__input visually-hidden"
-                  />
-                  <span className="color-swatch__dot" aria-hidden="true" />
-                  <span className="visually-hidden">{IDEA_COLOR_LABELS[swatch]}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <ColorPicker value={color} onChange={setColor} />
         </div>
       </form>
     </section>
