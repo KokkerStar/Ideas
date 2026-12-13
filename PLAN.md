@@ -92,6 +92,7 @@ type IdeasBackup = {    // plik eksportu/importu, nie zapisywany w storage
 | T05 | Edycja, zmiana statusu i usuwanie pomysłu | T04 |
 | T06 | Filtry (status, tag), wyszukiwarka i „Losuj pomysł” — z czystymi funkcjami domeny (`filterIdeas`, `pickRandomIdea`) | T04 |
 | T07 | Eksport i import kopii JSON — z walidacją i scalaniem w domenie (`parseBackup`, `mergeIdeas`) | T04 |
+| T01b | CI na Windows + skrypt `npm run check` | T01 |
 | T08 | (po MVP) PWA + hosting GitHub Pages | T07 |
 
 Podział sprawdzony skillem `writing-plans` („Task Right-Sizing”): każde zadanie kończy się samodzielnie testowalnym efektem, a logika domeny trafia do zadania, które jej używa (filtr i losowanie w T06, format kopii w T07). T05–T07 zależą tylko od T04, więc ich kolejność można zmienić.
@@ -128,3 +129,5 @@ Nowe wiersze dostają status `propozycja`; zmiana na `zatwierdzone` tylko po sł
 | 2026-12-13 | D8. Import scala po `id`: nowsze `updatedAt` wygrywa, nowe pomysły dochodzą, nic nie jest usuwane | zatwierdzone |
 | 2026-12-13 | D9. Teksty UI po polsku wpisane w komponentach (bez i18n); nazwa aplikacji „Ideas” | zatwierdzone |
 | 2026-12-13 | D10. PWA i hosting (GitHub Pages) po MVP jako T08; dane zostają lokalne na każdym urządzeniu | zatwierdzone |
+| 2026-12-13 | D11. Budowniczy pracuje na Windows albo Linuksie; komendy w specyfikacjach jako skrypty npm (warianty PowerShell/bash tylko dla kroków systemowych); docelowa maszyna Dawida to Windows z blokadą `.node` | zatwierdzone (wybór delegowany przez Dawida) |
+| 2026-12-13 | D12. CI: drugi job `windows` (`windows-latest`: `npm ci`, brak `*.node` w `node_modules`, `npm test`, `npm run build`) i skrypt `npm run check` (wszystkie checki jedną komendą) — zadanie T01b | zatwierdzone (wybór delegowany przez Dawida) |

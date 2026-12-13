@@ -105,12 +105,14 @@ Dopasowanie do naszego cyklu:
 - **find-skills** — `npx skills find <zapytanie>` albo [skills.sh](https://skills.sh/); rekomenduj skille z 1K+ instalacji z zaufanych źródeł. Dodanie skilla do repo = akceptacja Dawida + wiersz w tej tabeli i w „Decyzjach”. Kandydaci na później: `PLAN.md` → „Skille kandydaci”.
 - **handoff** — dokument z datą i wskaźnikami (spec, PR, SHA) zamiast kopii; bez sekretów i danych osobowych.
 
-## Środowisko Budowniczego
+## Środowisko
 
-- Windows + PowerShell 5.1. Komendy w specyfikacjach piszemy w składni PowerShell 5.1: jedna komenda na linię albo separator `;` (bez `&&`).
-- Node.js w wersji z `.nvmrc`, przez `fnm`. Skrypty npm przenośne (npm na Windows uruchamia je w `cmd.exe`: bez `rm -rf`, `export`, `cp`).
-- Końce linii: LF (`.gitattributes`, `core.autocrlf false`). Pliki tekstowe tworzy edytor albo `Set-Content -Encoding utf8`; przekierowanie `>` w PowerShell 5.1 zapisuje UTF-16.
-- Windows Application Control blokuje natywne moduły `.node`. Nowa zależność z natywnym binarium (`*.node`, np. `rolldown`, `lightningcss`, `@rollup/rollup-win32-*`) wymaga decyzji w `PLAN.md`; preferujemy wersje czysto JS / WASM.
+- **Docelowa maszyna Dawida:** Windows + PowerShell 5.1, Node przez `fnm`, Windows Application Control blokuje natywne moduły `.node`. Aplikacja musi się na niej instalować (`npm ci`), testować i budować.
+- **Budowniczy** może pracować na Windows albo Linuksie. Specyfikacje podają komendy jako skrypty npm i `git`, które działają tak samo w PowerShell 5.1, `cmd.exe` i bash. Gdy krok wymaga komendy systemowej, specyfikacja podaje wariant PowerShell i bash; w PowerShell 5.1 bez `&&` (separator `;`).
+- **Zgodność z Windows sprawdza CI** (job `windows`: `npm ci`, brak plików `*.node`, testy, build). Budowniczy na Linuksie nie musi jej powtarzać ręcznie.
+- Node.js w wersji z `.nvmrc`. Skrypty npm przenośne (bez `rm -rf`, `export`, `cp`; logika systemowa w `scripts/*.mjs`).
+- Końce linii: LF (`.gitattributes`, `core.autocrlf false`). Na Windows pliki tekstowe tworzy edytor albo `Set-Content -Encoding utf8`; przekierowanie `>` w PowerShell 5.1 zapisuje UTF-16.
+- Nowa zależność z natywnym binarium (`*.node`, np. `rolldown`, `lightningcss`, `@rollup/rollup-win32-*`) wymaga decyzji w `PLAN.md`; preferujemy wersje czysto JS / WASM.
 
 ## Zasady jakości
 
@@ -119,5 +121,5 @@ Dopasowanie do naszego cyklu:
 - **Jeden model danych** zgodnie z `PLAN.md`; nowe pole albo typ → najpierw wiersz w „Decyzjach”.
 - **Przypadki brzegowe** z `PLAN.md` obsłużone jawnie i pokryte testami.
 - **Dostępność i wygląd:** każdy widok czytelny od 360 px do desktopu, obsługa klawiaturą, widoczny fokus, kontrast tekstu ≥ 4.5:1.
-- **Małe zmiany:** jedno zadanie = jeden PR z zielonym CI (`.github/workflows/ci.yml`: typecheck, lint, format, build, testy). Lokalnie przed PR: `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`, `npm run build`.
+- **Małe zmiany:** jedno zadanie = jeden PR z zielonym CI (`.github/workflows/ci.yml`: typecheck, lint, format, testy, build na Linuksie + instalacja, testy i build na Windows). Lokalnie przed PR: `npm run check`.
 - **Bezpieczniki:** na `main` trafia kod tylko przez merge Dawida; agenci pracują na gałęziach i nie zatwierdzają PR w GitHubie. Dokumenty i pakiety bez sekretów i danych osobowych.
