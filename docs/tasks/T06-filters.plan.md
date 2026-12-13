@@ -12,7 +12,7 @@
 
 - Teksty UI dokładnie z tabeli „Teksty UI” specyfikacji (dopisz je do `messages.ts`).
 - UI importuje tylko `../app` i `../domain`. `IdeaService` bez zmian.
-- `App.test.tsx` i `IdeaCard.test.tsx` bez zmian i zielone po każdym zadaniu.
+- `App.test.tsx` bez zmian i zielony po każdym zadaniu. `IdeaCard.test.tsx`: zmiana tylko T05-U6 w zadaniu 2 (spec → „Ograniczenia”); reszta bez zmian i zielona.
 - Bez nowych zależności.
 
 ## Review Focus
@@ -36,7 +36,7 @@
 
 ### Zadanie 2: `FilterBar`, filtrowanie tablicy i tag na karcie
 
-**Pliki:** `src/ui/FilterBar.tsx`, `src/ui/FilterBar.test.tsx`, `src/ui/App.tsx`, `src/ui/IdeaCard.tsx`, `src/ui/messages.ts`, `src/ui/App.css`.
+**Pliki:** `src/ui/FilterBar.tsx`, `src/ui/FilterBar.test.tsx`, `src/ui/App.tsx`, `src/ui/IdeaCard.tsx`, `src/ui/IdeaCard.test.tsx` (tylko T05-U6), `src/ui/messages.ts`, `src/ui/App.css`.
 
 **Interfejsy:**
 - Konsumuje: `filterIdeas`, `isDefaultFilter`, `DEFAULT_IDEA_FILTER`, `STATUS_FILTERS`, `IdeaFilter` z `../domain`.
@@ -57,6 +57,7 @@ type FilterBarProps = {
 `IdeaCard` dostaje `onTagSelect: (tag: string) => void`.
 
 - [ ] **Krok 1:** testy T06-U1…U5 i U10. `npm test -- src/ui/FilterBar` → FAIL.
+- [ ] **Krok 1b:** T05-U6 w `IdeaCard.test.tsx`: po `selectOptions(statusSelect, 'archived')` → `selectOptions(getByLabelText('Pokaż'), 'archived')`, potem `const article = await screen.findByRole('article')` i dotychczasowe asercje.
 - [ ] **Krok 2:** `FilterBar`: `role="search"` z polem `Szukaj`, selectem `Pokaż`, chipem tagu (gdy `filter.tag !== null`), `Wyczyść filtry` (gdy `!isDefaultFilter`), `Losuj pomysł`, licznikiem. Ref pola wyszukiwania trzyma `App` (fokus po czyszczeniu). `App`: stan filtra, `visibleIdeas`, komunikat braku wyników z `Wyczyść filtry`, pasek tylko przy ≥ 1 pomyśle. Fokus po kliknięciu tagu: na przycisk usunięcia chipu (ref w `FilterBar`, efekt po zmianie `filter.tag` na niepusty wywołany kliknięciem — nie przy pierwszym renderze). `npm test` → PASS.
 
 ### Zadanie 3: „Losuj pomysł”

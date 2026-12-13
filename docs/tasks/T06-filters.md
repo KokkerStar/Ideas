@@ -93,12 +93,13 @@ Pusta tablica (0 pomysłów) bez zmian: komunikat T04, bez paska filtrów.
 - `src/ui/FilterBar.tsx` — utwórz
 - `src/ui/FilterBar.test.tsx` — utwórz (testy T06-U*, przez `<App>`)
 - `src/ui/App.tsx`, `src/ui/IdeaCard.tsx`, `src/ui/App.css`, `src/ui/messages.ts` — zmień
+- `src/ui/IdeaCard.test.tsx` — zmień tylko test T05-U6 (patrz „Ograniczenia”)
 
 ## Ograniczenia
 
 - Bez nowych zależności. Filtry nie trafiają do storage ani URL (D17).
 - `IdeaService` i `storage/` bez zmian.
-- Testy T04 (`App.test.tsx`) i T05 (`IdeaCard.test.tsx`) przechodzą bez zmian.
+- Testy T04 (`App.test.tsx`) przechodzą bez zmian. W `IdeaCard.test.tsx` zmienia się tylko T05-U6: po wyborze statusu „Archiwum” karta znika przy domyślnym filtrze (D7, D17), więc test ustawia `Pokaż` = `Archiwum`, pobiera kartę ponownie (`findByRole('article')`) i sprawdza te same asercje (`card--archived`, etykieta „Archiwum”). Pozostałe testy T05 bez zmian.
 - `Math.random` tylko w `App` (domena dostaje `random` w argumencie).
 - Pasek filtrów mieści się od 360 px (elementy zawijają się, bez poziomego przewijania).
 
