@@ -156,8 +156,9 @@ describe('IdeaCard', () => {
 
     const statusSelect = (await screen.findByLabelText('Status: Apka')) as HTMLSelectElement;
     await user.selectOptions(statusSelect, 'archived');
+    await user.selectOptions(screen.getByLabelText('Pokaż'), 'archived');
 
-    const article = screen.getByRole('article');
+    const article = await screen.findByRole('article');
     await waitFor(() => {
       expect(article.classList.contains('card--archived')).toBe(true);
     });

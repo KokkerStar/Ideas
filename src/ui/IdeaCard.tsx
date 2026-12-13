@@ -1,4 +1,4 @@
-import { type ChangeEvent, useEffect, useId, useRef, useState } from 'react';
+import { type ChangeEvent, type Ref, useEffect, useId, useRef, useState } from 'react';
 import { IdeaNotFoundError, type IdeaService } from '../app';
 import {
   IDEA_STATUSES,
@@ -13,6 +13,7 @@ import {
   UI_MESSAGES,
   deleteIdeaLabel,
   editIdeaLabel,
+  filterTagLabel,
   statusIdeaLabel,
 } from './messages';
 
@@ -23,9 +24,19 @@ type IdeaCardProps = {
   idea: Idea;
   ideaService: IdeaService;
   onDeleted: () => void;
+  onTagSelect: (tag: string) => void;
+  picked: boolean;
+  articleRef?: Ref<HTMLElement>;
 };
 
-export function IdeaCard({ idea, ideaService, onDeleted }: IdeaCardProps) {
+export function IdeaCard({
+  idea,
+  ideaService,
+  onDeleted,
+  onTagSelect,
+  picked,
+  articleRef,
+}: IdeaCardProps) {
   const [mode, setMode] = useState<CardMode>('view');
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<IdeaError[]>([]);
@@ -57,7 +68,7 @@ export function IdeaCard({ idea, ideaService, onDeleted }: IdeaCardProps) {
     }
   }, [mode]);
 
-  const cardClassName = `card card--${idea.color}${idea.status === 'archived' ? ' card--archived' : ''}`;
+  const cardClassName = `card card--${idea.color}${idea.status === 'archived' ? ' card--archived' : ''}${picked ? ' card--picked' : ''}`;
   const alertMessage =
     alert === 'missing'
       ? UI_MESSAGES.notFoundError
@@ -171,7 +182,12 @@ export function IdeaCard({ idea, ideaService, onDeleted }: IdeaCardProps) {
 
   if (mode === 'edit') {
     return (
-      <article className={cardClassName} aria-label={idea.title}>
+      <article
+        ref={articleRef}
+        className={cardClassName}
+        tabIndex={picked ? -1 : undefined}
+        aria-label={idea.title}
+      >
         {alertMessage !== null ? (
           <p className="card__alert" role="alert">
             {alertMessage}
@@ -190,7 +206,12 @@ export function IdeaCard({ idea, ideaService, onDeleted }: IdeaCardProps) {
 
   if (mode === 'confirmDelete') {
     return (
-      <article className={cardClassName} aria-labelledby={titleId}>
+      <article
+        ref={articleRef}
+        className={cardClassName}
+        tabIndex={picked ? -1 : undefined}
+        aria-labelledby={titleId}
+      >
         <h2 id={titleId} className="card__title">
           {idea.title}
         </h2>
@@ -224,7 +245,12 @@ export function IdeaCard({ idea, ideaService, onDeleted }: IdeaCardProps) {
   }
 
   return (
-    <article className={cardClassName} aria-labelledby={titleId}>
+    <article
+      ref={articleRef}
+      className={cardClassName}
+      tabIndex={picked ? -1 : undefined}
+      aria-labelledby={titleId}
+    >
       <div className="card__header">
         <h2 id={titleId} className="card__title">
           {idea.title}
@@ -240,7 +266,14 @@ export function IdeaCard({ idea, ideaService, onDeleted }: IdeaCardProps) {
         <ul className="card__tags">
           {idea.tags.map((tag) => (
             <li key={tag} className="card__tag">
-              #{tag}
+              <button
+                type="button"
+                className="card__tag-button"
+                aria-label={filterTagLabel(tag)}
+                onClick={() => onTagSelect(tag)}
+              >
+                #{tag}
+              </button>
             </li>
           ))}
         </ul>
