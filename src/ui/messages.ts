@@ -1,4 +1,11 @@
-import { type IdeaColor, type IdeaError, type IdeaStatus, type StatusFilter } from '../domain';
+import {
+  type BackupError,
+  type IdeaColor,
+  type IdeaError,
+  type IdeaStatus,
+  type StatusFilter,
+} from '../domain';
+import { type ImportCounts } from '../app';
 
 export const UI_MESSAGES = {
   appTitle: 'Ideas',
@@ -15,6 +22,7 @@ export const UI_MESSAGES = {
   deleteButton: 'Usuń',
   saveChangesButton: 'Zapisz zmiany',
   cancelButton: 'Anuluj',
+  closeButton: 'Zamknij',
   deleteConfirmPrompt: 'Usunąć ten pomysł? Tej operacji nie można cofnąć.',
   deleteConfirmButton: 'Usuń na stałe',
   emptyBoard: 'Tablica jest pusta. Zapisz pierwszy pomysł w polu powyżej.',
@@ -30,6 +38,17 @@ export const UI_MESSAGES = {
   updateError: 'Nie udało się zapisać zmian. Spróbuj ponownie.',
   deleteError: 'Nie udało się usunąć pomysłu. Spróbuj ponownie.',
   notFoundError: 'Ten pomysł już nie istnieje. Odśwież stronę.',
+  backupHeading: 'Kopia zapasowa',
+  backupDescription:
+    'Pomysły są zapisane tylko w tej przeglądarce. Zapisz kopię, żeby ich nie stracić albo przenieść je na inne urządzenie.',
+  exportBackupButton: 'Eksportuj kopię',
+  importBackupButton: 'Importuj kopię',
+  importConfirmButton: 'Importuj',
+  backupNothingToImport:
+    'Wszystkie pomysły z pliku są już na tablicy w tej samej lub nowszej wersji.',
+  backupFileTooLarge: 'Plik jest za duży (maks. 5 MB).',
+  backupImportError: 'Nie udało się zaimportować kopii. Spróbuj ponownie.',
+  backupExportError: 'Nie udało się przygotować kopii. Spróbuj ponownie.',
 } as const;
 
 export const IDEA_COLOR_LABELS: Record<IdeaColor, string> = {
@@ -87,6 +106,24 @@ export function visibleIdeasCount(visible: number, total: number): string {
 
 export function pickedIdeaAnnouncement(title: string): string {
   return `Wylosowano: ${title}`;
+}
+
+export function backupPreviewSummary(total: number, counts: ImportCounts): string {
+  return `Plik zawiera pomysły: ${total}. Nowe: ${counts.added} · Zaktualizowane: ${counts.updated} · Bez zmian: ${counts.unchanged}. Import niczego nie usuwa.`;
+}
+
+export function backupImportSuccess(added: number, updated: number): string {
+  return `Zaimportowano. Nowe: ${added} · Zaktualizowane: ${updated}.`;
+}
+
+export function backupErrorMessage(error: BackupError): string {
+  if (error === 'unsupportedVersion') {
+    return 'Ten plik pochodzi z nowszej wersji aplikacji. Zaktualizuj aplikację i spróbuj ponownie.';
+  }
+  if (error === 'invalidIdeas') {
+    return 'Plik kopii jest uszkodzony. Nic nie zostało zaimportowane.';
+  }
+  return 'To nie jest plik kopii aplikacji Ideas.';
 }
 
 export function ideaErrorMessage(error: IdeaError): string {

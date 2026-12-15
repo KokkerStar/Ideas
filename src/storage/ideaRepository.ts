@@ -5,6 +5,8 @@ export interface IdeaRepository {
   list(): Promise<Idea[]>;
   /** Wstawia albo zastępuje pomysł o tym samym id. */
   save(idea: Idea): Promise<void>;
+  /** Wstawia albo zastępuje wszystkie pomysły jednym zapisem: wszystkie albo żaden. Pusta lista = brak zapisu. */
+  saveMany(ideas: readonly Idea[]): Promise<void>;
   /** Usuwa pomysł; brak id = brak błędu. */
   remove(id: string): Promise<void>;
 }

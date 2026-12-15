@@ -15,6 +15,7 @@ import {
   type Idea,
   type IdeaFilter,
 } from '../domain';
+import { BackupPanel } from './BackupPanel';
 import { FilterBar } from './FilterBar';
 import { IdeaCard } from './IdeaCard';
 import { QuickAdd } from './QuickAdd';
@@ -161,6 +162,7 @@ export default function App({ ideaService }: { ideaService: IdeaService }) {
               </ul>
             )}
           </section>
+          <BackupPanel ideaService={ideaService} ideaCount={ideas.length} />
         </>
       )}
     </main>

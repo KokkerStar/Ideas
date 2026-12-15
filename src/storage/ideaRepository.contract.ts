@@ -95,5 +95,52 @@ export function describeIdeaRepositoryContract(name: string, make: () => IdeaRep
       const secondList = await repo.list();
       expect(secondList).toEqual([makeIdea({ id: 'id-1', title: 'Pierwotny', tags: ['web'] })]);
     });
+
+    it('T07-R1 saves multiple ideas, replaces existing ids, and does nothing for an empty list', async () => {
+      const repo = make();
+      const first = makeIdea({ id: 'id-1', title: 'Pierwszy', createdAt: 10, updatedAt: 10 });
+      const second = makeIdea({ id: 'id-2', title: 'Drugi', createdAt: 20, updatedAt: 20 });
+
+      await repo.saveMany([first, second]);
+      await expect(repo.list()).resolves.toEqual([second, first]);
+
+      const updatedFirst = makeIdea({
+        id: 'id-1',
+        title: 'Pierwszy zaktualizowany',
+        tags: ['nowy'],
+        createdAt: 10,
+        updatedAt: 50,
+      });
+      const third = makeIdea({ id: 'id-3', title: 'Trzeci', createdAt: 30, updatedAt: 30 });
+
+      await repo.saveMany([updatedFirst, third]);
+      updatedFirst.title = 'Mutacja';
+      updatedFirst.tags.push('mutacja');
+
+      await expect(repo.list()).resolves.toEqual([
+        third,
+        second,
+        makeIdea({
+          id: 'id-1',
+          title: 'Pierwszy zaktualizowany',
+          tags: ['nowy'],
+          createdAt: 10,
+          updatedAt: 50,
+        }),
+      ]);
+
+      await repo.saveMany([]);
+      await expect(repo.list()).resolves.toEqual([
+        third,
+        second,
+        makeIdea({
+          id: 'id-1',
+          title: 'Pierwszy zaktualizowany',
+          tags: ['nowy'],
+          createdAt: 10,
+          updatedAt: 50,
+        }),
+      ]);
+    });
   });
 }
