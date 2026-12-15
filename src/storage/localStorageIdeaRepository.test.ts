@@ -158,4 +158,44 @@ describe('localStorageIdeaRepository', () => {
 
     await expect(repo.list()).resolves.toEqual([existing]);
   });
+
+  it('T07-R2 persists saveMany in a single setItem call and handles empty list, write errors, and corrupt data', async () => {
+    const storage = new MemoryStorage();
+    const repo = createLocalStorageIdeaRepository(storage);
+    const existing = makeIdea({ id: 'idea-1', title: 'Istniejący', createdAt: 100 });
+    await repo.save(existing);
+
+    const callsAfterSeed = storage.setItemCalls;
+    await repo.saveMany([]);
+    expect(storage.setItemCalls).toBe(callsAfterSeed);
+
+    const updated = makeIdea({
+      id: 'idea-1',
+      title: 'Zaktualizowany',
+      createdAt: 100,
+      updatedAt: 200,
+    });
+    const added = makeIdea({ id: 'idea-2', title: 'Nowy', createdAt: 200, updatedAt: 200 });
+    await repo.saveMany([updated, added]);
+    expect(storage.setItemCalls).toBe(callsAfterSeed + 1);
+    await expect(repo.list()).resolves.toEqual([added, updated]);
+
+    const quotaError = new DOMException('QuotaExceededError');
+    storage.setItemError = quotaError;
+    const rawBeforeError = storage.getItem(IDEAS_STORAGE_KEY);
+    await expect(
+      repo.saveMany([makeIdea({ id: 'idea-3', title: 'Niezapisany', createdAt: 300 })]),
+    ).rejects.toBeInstanceOf(StorageWriteError);
+    expect(storage.getItem(IDEAS_STORAGE_KEY)).toBe(rawBeforeError);
+
+    storage.setItemError = null;
+    const corruptRaw = '{uszkodzony';
+    storage.setItem(IDEAS_STORAGE_KEY, corruptRaw);
+    const callsBeforeCorrupt = storage.setItemCalls;
+    await expect(
+      repo.saveMany([makeIdea({ id: 'idea-4', title: 'Nie nadpisuj' })]),
+    ).rejects.toBeInstanceOf(StorageReadError);
+    expect(storage.setItemCalls).toBe(callsBeforeCorrupt);
+    expect(storage.getItem(IDEAS_STORAGE_KEY)).toBe(corruptRaw);
+  });
 });

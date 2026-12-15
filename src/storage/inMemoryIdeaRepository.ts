@@ -17,6 +17,14 @@ export function createInMemoryIdeaRepository(initial?: readonly Idea[]): IdeaRep
     async save(idea: Idea): Promise<void> {
       store.set(idea.id, cloneIdea(idea));
     },
+    async saveMany(ideas: readonly Idea[]): Promise<void> {
+      if (ideas.length === 0) {
+        return;
+      }
+      for (const idea of ideas) {
+        store.set(idea.id, cloneIdea(idea));
+      }
+    },
     async remove(id: string): Promise<void> {
       store.delete(id);
     },

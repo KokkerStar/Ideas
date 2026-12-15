@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { type Idea } from '../domain';
+import { createBackup, serializeBackup, type Idea } from '../domain';
 import { createInMemoryIdeaRepository } from '../storage';
 import { IdeaNotFoundError, createIdeaService } from './ideaService';
 
@@ -232,6 +232,148 @@ describe('createIdeaService', () => {
 
     await expect(service.update('a', { title: 'Nowy' })).rejects.toThrow('save-fail');
     await expect(service.remove('a')).rejects.toThrow('remove-fail');
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('T07-S1: exportBackup includes all ideas (including archived) with exportedAt from now()', async () => {
+    const active = makeIdea({ id: 'a', title: 'Aktywny', status: 'new', createdAt: 20 });
+    const archived = makeIdea({ id: 'b', title: 'Archiwalny', status: 'archived', createdAt: 10 });
+    const repo = createInMemoryIdeaRepository([active, archived]);
+    const service = createIdeaService({
+      repo,
+      now: () => 9999,
+      newId: () => 'unused',
+    });
+
+    const backup = await service.exportBackup();
+
+    expect(backup).toEqual({
+      format: 'ideas-backup',
+      version: 1,
+      exportedAt: 9999,
+      ideas: [active, archived],
+    });
+  });
+
+  it('T07-S2: previewImport returns merge counts without mutating repo or notifying, and returns error for invalid files', async () => {
+    const existing = makeIdea({ id: 'a', title: 'Stary', updatedAt: 10 });
+    const baseRepo = createInMemoryIdeaRepository([existing]);
+    const saveManySpy = vi.fn(baseRepo.saveMany);
+    const repo = { ...baseRepo, saveMany: saveManySpy };
+    const service = createIdeaService({
+      repo,
+      now: () => 50,
+      newId: () => 'unused',
+    });
+    const listener = vi.fn();
+    service.subscribe(listener);
+
+    const incomingBackup = createBackup(
+      [
+        makeIdea({ id: 'a', title: 'Nowszy', updatedAt: 20 }),
+        makeIdea({ id: 'b', title: 'Nowy', updatedAt: 15 }),
+      ],
+      100,
+    );
+
+    const preview = await service.previewImport(serializeBackup(incomingBackup));
+    expect(preview).toEqual({
+      ok: true,
+      backup: incomingBackup,
+      counts: { added: 1, updated: 1, unchanged: 0 },
+    });
+    expect(saveManySpy).not.toHaveBeenCalled();
+    expect(await service.list()).toEqual([existing]);
+    expect(listener).not.toHaveBeenCalled();
+
+    const invalid = await service.previewImport('nie json');
+    expect(invalid).toEqual({ ok: false, error: 'invalidJson' });
+    expect(saveManySpy).not.toHaveBeenCalled();
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('T07-S3: importBackup calls saveMany once and notifies once when changes exist, and skips both when empty', async () => {
+    const existing = makeIdea({ id: 'a', title: 'Stary', updatedAt: 10 });
+    const baseRepo = createInMemoryIdeaRepository([existing]);
+    const saveManySpy = vi.fn(baseRepo.saveMany);
+    const repo = { ...baseRepo, saveMany: saveManySpy };
+    const service = createIdeaService({
+      repo,
+      now: () => 50,
+      newId: () => 'unused',
+    });
+    const listener = vi.fn();
+    service.subscribe(listener);
+
+    const updatedIdea = makeIdea({ id: 'a', title: 'Nowszy', updatedAt: 20 });
+    const newIdea = makeIdea({ id: 'b', title: 'Dodany', createdAt: 2, updatedAt: 15 });
+    const backup = createBackup([updatedIdea, newIdea], 100);
+
+    const counts = await service.importBackup(backup);
+    expect(counts).toEqual({ added: 1, updated: 1, unchanged: 0 });
+    expect(saveManySpy).toHaveBeenCalledTimes(1);
+    expect(saveManySpy).toHaveBeenCalledWith([updatedIdea, newIdea]);
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    const secondCounts = await service.importBackup(backup);
+    expect(secondCounts).toEqual({ added: 0, updated: 0, unchanged: 2 });
+    expect(saveManySpy).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('T07-S4: importBackup recomputes merge against latest repo state and never overwrites a newer local version', async () => {
+    const original = makeIdea({ id: 'a', title: 'Wersja 1', updatedAt: 10 });
+    const repo = createInMemoryIdeaRepository([original]);
+    let clock = 50;
+    const service = createIdeaService({
+      repo,
+      now: () => clock,
+      newId: () => 'unused',
+    });
+
+    const backup = createBackup(
+      [
+        makeIdea({ id: 'a', title: 'Wersja z pliku', updatedAt: 20 }),
+        makeIdea({ id: 'b', title: 'Nowy z pliku', createdAt: 2, updatedAt: 20 }),
+      ],
+      30,
+    );
+
+    const preview = await service.previewImport(serializeBackup(backup));
+    expect(preview).toEqual({
+      ok: true,
+      backup,
+      counts: { added: 1, updated: 1, unchanged: 0 },
+    });
+
+    // User edits 'a' locally before confirming import
+    clock = 100;
+    await service.update('a', { title: 'Nowsza lokalnie' });
+
+    const counts = await service.importBackup(backup);
+    expect(counts).toEqual({ added: 1, updated: 0, unchanged: 1 });
+    expect(await service.list()).toEqual([
+      makeIdea({ id: 'b', title: 'Nowy z pliku', createdAt: 2, updatedAt: 20 }),
+      makeIdea({ id: 'a', title: 'Nowsza lokalnie', updatedAt: 100 }),
+    ]);
+  });
+
+  it('T07-S5: importBackup rejects without notifying listeners when repo.saveMany rejects', async () => {
+    const repo = {
+      ...createInMemoryIdeaRepository(),
+      saveMany: () => Promise.reject(new Error('save-many-fail')),
+    };
+    const service = createIdeaService({
+      repo,
+      now: () => 50,
+      newId: () => 'unused',
+    });
+    const listener = vi.fn();
+    service.subscribe(listener);
+
+    const backup = createBackup([makeIdea({ id: 'a', title: 'Nowy' })], 100);
+
+    await expect(service.importBackup(backup)).rejects.toThrow('save-many-fail');
     expect(listener).not.toHaveBeenCalled();
   });
 });

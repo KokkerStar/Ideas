@@ -1,10 +1,15 @@
 import {
+  createBackup,
   createIdea,
+  mergeIdeas,
+  parseBackup,
   updateIdea,
+  type BackupError,
   type Idea,
   type IdeaDraft,
   type IdeaPatch,
   type IdeaResult,
+  type IdeasBackup,
 } from '../domain';
 import { type IdeaRepository } from '../storage';
 
@@ -15,6 +20,11 @@ export class IdeaNotFoundError extends Error {
   }
 }
 
+export type ImportCounts = { added: number; updated: number; unchanged: number };
+
+export type ImportPreview =
+  { ok: true; backup: IdeasBackup; counts: ImportCounts } | { ok: false; error: BackupError };
+
 export type IdeaService = {
   /** Pomysły w kolejności repozytorium (createdAt malejąco). Błąd odczytu storage → odrzucenie. */
   list(): Promise<Idea[]>;
@@ -24,6 +34,12 @@ export type IdeaService = {
   update(id: string, patch: IdeaPatch): Promise<IdeaResult>;
   /** Trwałe usunięcie; potem powiadomienie listenerów. */
   remove(id: string): Promise<void>;
+  /** createBackup(await repo.list(), now()). */
+  exportBackup(): Promise<IdeasBackup>;
+  /** parseBackup + mergeIdeas względem aktualnej listy; nic nie zapisuje. */
+  previewImport(text: string): Promise<ImportPreview>;
+  /** Ponownie liczy mergeIdeas względem aktualnej listy, saveMany(toSave); powiadamia tylko, gdy toSave niepuste. */
+  importBackup(backup: IdeasBackup): Promise<ImportCounts>;
   /** Listener wołany po każdym udanym zapisie; zwraca funkcję wypisania. */
   subscribe(listener: () => void): () => void;
 };
@@ -92,6 +108,36 @@ export function createIdeaService(deps: {
     async remove(id) {
       await deps.repo.remove(id);
       notify();
+    },
+
+    async exportBackup() {
+      const ideas = await deps.repo.list();
+      return createBackup(ideas, deps.now());
+    },
+
+    async previewImport(text) {
+      const parsed = parseBackup(text);
+      if (!parsed.ok) {
+        return parsed;
+      }
+
+      const current = await deps.repo.list();
+      const { added, updated, unchanged } = mergeIdeas(current, parsed.backup.ideas);
+      return {
+        ok: true,
+        backup: parsed.backup,
+        counts: { added, updated, unchanged },
+      };
+    },
+
+    async importBackup(backup) {
+      const current = await deps.repo.list();
+      const { toSave, added, updated, unchanged } = mergeIdeas(current, backup.ideas);
+      if (toSave.length > 0) {
+        await deps.repo.saveMany(toSave);
+        notify();
+      }
+      return { added, updated, unchanged };
     },
 
     subscribe(listener) {

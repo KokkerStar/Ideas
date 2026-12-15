@@ -79,6 +79,20 @@ export function createLocalStorageIdeaRepository(storage: Storage): IdeaReposito
       next.push(cloneIdea(idea));
       writeIdeas(storage, next);
     },
+    async saveMany(ideas: readonly Idea[]): Promise<void> {
+      if (ideas.length === 0) {
+        return;
+      }
+      const existing = readIdeas(storage);
+      const byId = new Map<string, Idea>();
+      for (const item of existing) {
+        byId.set(item.id, item);
+      }
+      for (const idea of ideas) {
+        byId.set(idea.id, cloneIdea(idea));
+      }
+      writeIdeas(storage, Array.from(byId.values()));
+    },
     async remove(id: string): Promise<void> {
       const ideas = readIdeas(storage);
       const next = ideas.filter((existing) => existing.id !== id);
