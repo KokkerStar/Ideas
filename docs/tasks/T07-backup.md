@@ -126,6 +126,7 @@ Błędy storage → odrzucenie (jak w `add`). `src/app/index.ts` eksportuje nowe
 - Import zapisuje jednym `saveMany` (wszystko albo nic).
 - Testy T04–T06 (`App.test.tsx`, `IdeaCard.test.tsx`, `FilterBar.test.tsx`) przechodzą bez zmian.
 - `new Date()` i `URL.createObjectURL` tylko w `BackupPanel`; domena dostaje datę w argumencie.
+- `BackupPanel` renderuje element `role="status"` albo `role="alert"` tylko wtedy, gdy ma komunikat (testy T06 szukają jednego `role="status"` na stronie).
 
 ## Kryteria akceptacji
 
