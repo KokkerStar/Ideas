@@ -2,7 +2,7 @@
 
 ## Status
 
-approved (Dawid, 2026-12-15)
+done (PR #19, review Architekta 2026-12-15)
 
 ## Cel
 
@@ -11,7 +11,7 @@ Aplikacja jest dostępna pod `https://kokkerstar.github.io/Ideas/`, da się ją 
 ## Kontekst
 
 - `PLAN.md` → „Zakres MVP” (poza MVP: PWA i hosting), D10 (dane zostają lokalne na każdym urządzeniu), D19 (w tym PR).
-- Ikony są już w repo: `public/icons/` (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`), wygenerowane z `public/favicon.svg` przez Architekta. Budowniczy ich nie zmienia.
+- Ikony są już w repo: `public/icons/` (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`), wygenerowane z `public/favicon.svg` przez Architekta (od D20: żarówka na żółtym tle). Budowniczy ich nie zmienia.
 - CI: `.github/workflows/ci.yml` (wzór przypiętych akcji i Node z `.nvmrc`).
 - Skille: `frontend-design` (meta i kolory motywu), `web-design-guidelines` (przed PR).
 
