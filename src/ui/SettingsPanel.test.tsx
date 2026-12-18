@@ -59,7 +59,7 @@ describe('SettingsPanel', () => {
     const { container } = renderApp(repo);
 
     const settingsButton = await screen.findByRole('button', { name: 'Ustawienia' });
-    const historyButton = screen.getByRole('button', { name: 'Historia (1)' });
+    const historyButton = screen.getByRole('button', { name: 'Historia' });
     const addButton = screen.getByRole('button', { name: 'Dodaj pomysł' });
 
     expect(settingsButton.getAttribute('aria-haspopup')).toBe('dialog');
@@ -120,7 +120,7 @@ describe('SettingsPanel', () => {
     expect(dialog.open).toBe(true);
   });
 
-  it('T10-S4: importing 1 archived idea updates History counter without changing board and keeps status visible', async () => {
+  it('T10-S4: importing 1 archived idea shows it in History without changing board and keeps status visible', async () => {
     const user = userEvent.setup();
     const repo = createInMemoryIdeaRepository([
       makeIdea({ id: 'n1', title: 'Nowy na tablicy', status: 'new', createdAt: 10 }),
@@ -128,7 +128,7 @@ describe('SettingsPanel', () => {
     ]);
     const { container } = renderApp(repo);
 
-    expect(await screen.findByRole('button', { name: 'Historia (1)' })).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'Historia' })).toBeDefined();
     const settingsButton = screen.getByRole('button', { name: 'Ustawienia' });
     await user.click(settingsButton);
 
@@ -152,12 +152,19 @@ describe('SettingsPanel', () => {
       expect(dialog.open).toBe(false);
     });
 
-    expect(screen.getByRole('button', { name: 'Historia (2)' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Historia' })).toBeDefined();
     const boardSection = screen.getByRole('region', { name: 'Pomysły' });
     const boardCards = within(boardSection).getAllByRole('article');
     expect(boardCards).toHaveLength(1);
     expect(
       within(boardCards[0]!).getByRole('heading', { level: 2, name: 'Nowy na tablicy' }),
+    ).toBeDefined();
+
+    await user.click(screen.getByRole('button', { name: 'Historia' }));
+    const historyDialog = screen.getByRole('dialog', { name: 'Historia' });
+    const archivedSection = within(historyDialog).getByRole('region', { name: 'Archiwum (1)' });
+    expect(
+      within(archivedSection).getByRole('heading', { level: 2, name: 'Nowy z archiwum' }),
     ).toBeDefined();
   });
 

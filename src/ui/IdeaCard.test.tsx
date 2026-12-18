@@ -142,7 +142,7 @@ describe('IdeaCard', () => {
     const statusSelect = (await screen.findByLabelText('Status: Apka')) as HTMLSelectElement;
     await user.selectOptions(statusSelect, 'used');
 
-    await user.click(await screen.findByRole('button', { name: 'Historia (1)' }));
+    await user.click(await screen.findByRole('button', { name: 'Historia' }));
     const dialog = screen.getByRole('dialog', { name: 'Historia' });
     const article = within(dialog).getByRole('article');
     expect(
@@ -159,7 +159,7 @@ describe('IdeaCard', () => {
     const statusSelect = (await screen.findByLabelText('Status: Apka')) as HTMLSelectElement;
     await user.selectOptions(statusSelect, 'archived');
 
-    await user.click(await screen.findByRole('button', { name: 'Historia (1)' }));
+    await user.click(await screen.findByRole('button', { name: 'Historia' }));
     const dialog = screen.getByRole('dialog', { name: 'Historia' });
     const article = await within(dialog).findByRole('article');
     await waitFor(() => {
@@ -253,7 +253,7 @@ describe('IdeaCard', () => {
     await user.selectOptions(statusSelectB, 'used');
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Historia (1)' })).toBeDefined();
+      expect(screen.getByRole('button', { name: 'Historia' })).toBeDefined();
     });
 
     expect(titleInputA.value).toBe('Karta A w trakcie');

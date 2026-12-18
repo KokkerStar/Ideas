@@ -40,7 +40,7 @@ function renderApp(repo: IdeaRepository) {
 }
 
 describe('HistoryPanel', () => {
-  it('T09-H1: shows only new idea on board, History (2) button, and Used/Archived sections in dialog', async () => {
+  it('T09-H1: shows only new idea on board, History button, and Used/Archived sections in dialog', async () => {
     const user = userEvent.setup();
     const repo = createInMemoryIdeaRepository([
       makeIdea({ id: 'a', title: 'Nowy pomysł', status: 'new', createdAt: 3 }),
@@ -56,7 +56,7 @@ describe('HistoryPanel', () => {
       within(boardCards[0]!).getByRole('heading', { level: 2, name: 'Nowy pomysł' }),
     ).toBeDefined();
 
-    const historyButton = screen.getByRole('button', { name: 'Historia (2)' });
+    const historyButton = screen.getByRole('button', { name: 'Historia' });
     await user.click(historyButton);
 
     const dialog = screen.getByRole('dialog', { name: 'Historia' });
@@ -73,7 +73,7 @@ describe('HistoryPanel', () => {
     ).toBeDefined();
   });
 
-  it('T09-H2: changing archived idea status to new moves card to board, updates counter, and focuses History heading', async () => {
+  it('T09-H2: changing archived idea status to new moves card to board, updates section counts, and focuses History heading', async () => {
     const user = userEvent.setup();
     const repo = createInMemoryIdeaRepository([
       makeIdea({ id: 'a', title: 'Nowy pomysł', status: 'new', createdAt: 3 }),
@@ -82,7 +82,7 @@ describe('HistoryPanel', () => {
     ]);
     renderApp(repo);
 
-    await user.click(await screen.findByRole('button', { name: 'Historia (2)' }));
+    await user.click(await screen.findByRole('button', { name: 'Historia' }));
 
     const dialog = screen.getByRole('dialog', { name: 'Historia' });
     const statusSelect = within(dialog).getByLabelText('Status: Stary pomysł') as HTMLSelectElement;
@@ -96,7 +96,7 @@ describe('HistoryPanel', () => {
       within(boardSection).getByRole('heading', { level: 2, name: 'Stary pomysł' }),
     ).toBeDefined();
 
-    expect(screen.getByRole('button', { name: 'Historia (1)' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Historia' })).toBeDefined();
     const archivedSection = within(dialog).getByRole('region', { name: 'Archiwum (0)' });
     expect(within(archivedSection).getByText('Brak pomysłów.')).toBeDefined();
 
@@ -104,7 +104,7 @@ describe('HistoryPanel', () => {
     expect(document.activeElement).toBe(historyHeading);
   });
 
-  it('T09-H3: changing status on board to used removes card, increments History counter, and shows it in Used section', async () => {
+  it('T09-H3: changing status on board to used removes card, shows it in History Used section', async () => {
     const user = userEvent.setup();
     const repo = createInMemoryIdeaRepository([
       makeIdea({ id: 'a', title: 'Do zrobienia', status: 'new', createdAt: 2 }),
@@ -115,7 +115,7 @@ describe('HistoryPanel', () => {
     const statusSelect = (await screen.findByLabelText(
       'Status: Do zrobienia',
     )) as HTMLSelectElement;
-    expect(screen.getByRole('button', { name: 'Historia (1)' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Historia' })).toBeDefined();
 
     await user.selectOptions(statusSelect, 'used');
 
@@ -130,7 +130,7 @@ describe('HistoryPanel', () => {
     ).toBeDefined();
     expect(document.activeElement).toBe(boardSection);
 
-    const historyButton = screen.getByRole('button', { name: 'Historia (2)' });
+    const historyButton = screen.getByRole('button', { name: 'Historia' });
     await user.click(historyButton);
 
     const dialog = screen.getByRole('dialog', { name: 'Historia' });
@@ -147,7 +147,7 @@ describe('HistoryPanel', () => {
     ]);
     renderApp(repo);
 
-    const historyButton = await screen.findByRole('button', { name: 'Historia (1)' });
+    const historyButton = await screen.findByRole('button', { name: 'Historia' });
     await user.click(historyButton);
 
     const dialog = screen.getByRole('dialog', { name: 'Historia' }) as HTMLDialogElement;
@@ -176,7 +176,7 @@ describe('HistoryPanel', () => {
     ]);
     renderApp(emptyHistoryRepo);
 
-    await user.click(await screen.findByRole('button', { name: 'Historia (0)' }));
+    await user.click(await screen.findByRole('button', { name: 'Historia' }));
     const emptyDialog = screen.getByRole('dialog', { name: 'Historia' });
     expect(
       within(emptyDialog).getByText(
@@ -191,7 +191,7 @@ describe('HistoryPanel', () => {
     ]);
     renderApp(taggedHistoryRepo);
 
-    await user.click(await screen.findByRole('button', { name: 'Historia (1)' }));
+    await user.click(await screen.findByRole('button', { name: 'Historia' }));
     const dialog = screen.getByRole('dialog', { name: 'Historia' });
     const article = within(dialog).getByRole('article');
 
@@ -208,7 +208,7 @@ describe('HistoryPanel', () => {
     ]);
     renderApp(repo);
 
-    await user.click(await screen.findByRole('button', { name: 'Historia (1)' }));
+    await user.click(await screen.findByRole('button', { name: 'Historia' }));
     const dialog = screen.getByRole('dialog', { name: 'Historia' });
 
     await user.click(within(dialog).getByRole('button', { name: 'Usuń: Do usunięcia' }));
@@ -224,14 +224,14 @@ describe('HistoryPanel', () => {
 
     const historyHeading = within(dialog).getByRole('heading', { level: 2, name: 'Historia' });
     expect(document.activeElement).toBe(historyHeading);
-    expect(screen.getByRole('button', { name: 'Historia (0)' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Historia' })).toBeDefined();
   });
 
-  it('T09-H7: importing backup with used and archived ideas updates History counter without reload', async () => {
+  it('T09-H7: importing backup with used and archived ideas shows them in History without reload', async () => {
     const user = userEvent.setup();
     const { container } = renderApp(createInMemoryIdeaRepository([]));
 
-    expect(await screen.findByRole('button', { name: 'Historia (0)' })).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'Historia' })).toBeDefined();
 
     const backup = createBackup(
       [
@@ -252,7 +252,7 @@ describe('HistoryPanel', () => {
     await within(backupSection).findByRole('status');
     await user.click(within(settingsDialog).getByRole('button', { name: 'Zamknij' }));
 
-    const historyButton = await screen.findByRole('button', { name: 'Historia (2)' });
+    const historyButton = await screen.findByRole('button', { name: 'Historia' });
     await user.click(historyButton);
 
     const dialog = screen.getByRole('dialog', { name: 'Historia' });
