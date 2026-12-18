@@ -187,9 +187,9 @@ export function BackupPanel({ ideaService, ideaCount }: BackupPanelProps) {
 
   return (
     <section className="backup-panel" aria-labelledby={headingId}>
-      <h2 id={headingId} className="backup-panel__title">
+      <h3 id={headingId} className="backup-panel__title">
         {UI_MESSAGES.backupHeading}
-      </h2>
+      </h3>
       <p className="backup-panel__description">{UI_MESSAGES.backupDescription}</p>
 
       <div className="backup-panel__actions">

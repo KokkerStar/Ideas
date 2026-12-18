@@ -241,11 +241,16 @@ describe('HistoryPanel', () => {
       500,
     );
     const file = new File([serializeBackup(backup)], 'kopia.json', { type: 'application/json' });
+    await user.click(screen.getByRole('button', { name: 'Ustawienia' }));
+    const settingsDialog = screen.getByRole('dialog', { name: 'Ustawienia' });
+
     const fileInput = container.querySelector('input[type="file"]') as HTMLInputElement;
 
     await user.upload(fileInput, file);
-    const backupSection = screen.getByRole('region', { name: 'Kopia zapasowa' });
+    const backupSection = within(settingsDialog).getByRole('region', { name: 'Kopia zapasowa' });
     await user.click(await within(backupSection).findByRole('button', { name: 'Importuj' }));
+    await within(backupSection).findByRole('status');
+    await user.click(within(settingsDialog).getByRole('button', { name: 'Zamknij' }));
 
     const historyButton = await screen.findByRole('button', { name: 'Historia (2)' });
     await user.click(historyButton);

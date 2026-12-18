@@ -170,6 +170,7 @@ describe('App', () => {
     expect(screen.queryByLabelText('Co ci wpadło do głowy?')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Dodaj pomysł' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Historia/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ustawienia' })).toBeNull();
   });
 
   it('T04-U7: shows save error alert, preserves input text, and does not add a card when save() rejects', async () => {

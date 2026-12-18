@@ -16,19 +16,37 @@ import {
   type Idea,
   type IdeaFilter,
 } from '../domain';
-import { BackupPanel } from './BackupPanel';
 import { Dialog } from './Dialog';
 import { FilterBar } from './FilterBar';
 import { HistoryPanel } from './HistoryPanel';
 import { IdeaCard } from './IdeaCard';
 import { QuickAdd } from './QuickAdd';
+import { SettingsPanel } from './SettingsPanel';
 import { UI_MESSAGES, historyButtonLabel } from './messages';
 import { useIdeas } from './useIdeas';
 import './App.css';
 
 const EMPTY_IDEAS: Idea[] = [];
 
-type OpenPanel = 'add' | 'history' | null;
+const SETTINGS_ICON = (
+  <svg
+    className="app-header__settings-icon"
+    viewBox="0 0 24 24"
+    width="20"
+    height="20"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="3" />
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+  </svg>
+);
+
+type OpenPanel = 'add' | 'history' | 'settings' | null;
 
 export default function App({ ideaService }: { ideaService: IdeaService }) {
   const ideasState = useIdeas(ideaService);
@@ -45,6 +63,7 @@ export default function App({ ideaService }: { ideaService: IdeaService }) {
 
   const addDialogTitleId = useId();
   const historyDialogTitleId = useId();
+  const settingsDialogTitleId = useId();
 
   const ideas = ideasState.state === 'ready' ? ideasState.ideas : EMPTY_IDEAS;
   const { newIdeasCount, historyCount } = useMemo(() => {
@@ -104,6 +123,11 @@ export default function App({ ideaService }: { ideaService: IdeaService }) {
   const handleOpenHistory = useCallback(() => {
     boardHadFocusRef.current = false;
     setOpenPanel('history');
+  }, []);
+
+  const handleOpenSettings = useCallback(() => {
+    boardHadFocusRef.current = false;
+    setOpenPanel('settings');
   }, []);
 
   const handleClosePanel = useCallback(() => {
@@ -174,6 +198,16 @@ export default function App({ ideaService }: { ideaService: IdeaService }) {
             >
               {historyButtonLabel(historyCount)}
             </button>
+            <button
+              type="button"
+              className="app-header__settings"
+              aria-label={UI_MESSAGES.settingsButton}
+              aria-haspopup="dialog"
+              title={UI_MESSAGES.settingsButton}
+              onClick={handleOpenSettings}
+            >
+              {SETTINGS_ICON}
+            </button>
           </div>
         ) : null}
       </header>
@@ -243,7 +277,6 @@ export default function App({ ideaService }: { ideaService: IdeaService }) {
               </ul>
             )}
           </section>
-          <BackupPanel ideaService={ideaService} ideaCount={ideas.length} />
 
           <Dialog
             open={openPanel === 'add'}
@@ -272,6 +305,16 @@ export default function App({ ideaService }: { ideaService: IdeaService }) {
               ideaService={ideaService}
               onFocusHeading={handleFocusHistoryHeading}
             />
+          </Dialog>
+
+          <Dialog
+            open={openPanel === 'settings'}
+            onClose={handleClosePanel}
+            labelledBy={settingsDialogTitleId}
+            title={UI_MESSAGES.settingsDialogTitle}
+            initialFocus=".app-dialog__close"
+          >
+            <SettingsPanel ideaService={ideaService} ideas={ideas} />
           </Dialog>
         </>
       )}
