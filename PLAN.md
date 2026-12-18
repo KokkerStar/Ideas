@@ -50,6 +50,7 @@ type Idea = {
   status: IdeaStatus;   // nowy pomysł: 'new'
   createdAt: number;    // epoch ms
   updatedAt: number;    // epoch ms, zmienia się przy każdej edycji
+  pinnedAt: number | null; // epoch ms przypięcia (D26); brak pola w starych danych = null
 };
 
 type IdeasBackup = {    // plik eksportu/importu, nie zapisywany w storage
@@ -105,6 +106,7 @@ type AppSettings = {    // preferencje wyglądu urządzenia (D23), osobny klucz 
 | T10 | Okno „Ustawienia” (zębatka): kopia zapasowa przeniesiona z tablicy + kopiowanie do schowka (JSON, Markdown) | T09 |
 | T11 | Motyw jasny/ciemny/systemowy i kolor akcentu w „Ustawieniach” | T10 |
 | T12 | Odświeżanie między kartami przeglądarki + „Anuluj” zwija „Szczegóły” | T10 |
+| T13 | Przypinanie pomysłów na górze tablicy (`pinnedAt`) | T12 |
 
 Podział sprawdzony skillem `writing-plans` („Task Right-Sizing”): każde zadanie kończy się samodzielnie testowalnym efektem, a logika domeny trafia do zadania, które jej używa (filtr i losowanie w T06, format kopii w T07). T05–T07 zależą tylko od T04, więc ich kolejność można zmienić.
 
@@ -155,6 +157,7 @@ Nowe wiersze dostają status `propozycja`; zmiana na `zatwierdzone` tylko po sł
 | 2026-12-18 | D23. T11: `AppSettings` (motyw `system`/`light`/`dark`, 5 akcentów z palety T11, domyślnie systemowy + granat) w osobnym kluczu `ideas.settings.v1` przez synchroniczne `SettingsRepository` i `SettingsService`, zastosowane na `<html>` (`data-theme`, `data-accent`) przed pierwszym renderem; kopia zapasowa i kopiowanie **nie** obejmują ustawień (format `IdeasBackup` v1 bez zmian; wygląd to preferencja urządzenia); wszystkie kolory w CSS przez custom properties, paleta ciemna i akcenty z kontrastem tekstu ≥ 4.5:1 | zatwierdzone |
 | 2026-12-18 | D24. Przycisk „Historia” w nagłówku bez licznika (sama etykieta `Historia`); liczby zostają w nagłówkach sekcji okna. Zmianę wprowadził Architekt bezpośrednio na prośbę Dawida (zamykający PR, mały zakres) | zatwierdzone (prośba Dawida) |
 | 2026-12-18 | D25. T12: zmiany pomysłów w innej karcie tej samej przeglądarki odświeżają tablicę przez zdarzenie `storage` (`subscribeToExternalIdeaChanges` w `storage/`, `IdeaService.refresh()`, połączone w `main.tsx`); otwarta edycja karty i szkic w „Dodaj” zostają; „Anuluj” w „Dodaj” zwija „Szczegóły”. Wykonuje Architekt bezpośrednio na prośbę Dawida | zatwierdzone (wybór Dawida) |
+| 2026-12-18 | D26. T13: `Idea.pinnedAt: number \| null` (wstecznie zgodnie: brak pola = `null`, schemat storage i kopii zostaje `1`); przypięte `new` na górze tablicy, ostatnio przypięty pierwszy; zmiana statusu na `used`/`archived` zdejmuje przypięcie; przypięcie zmienia `updatedAt` (przenosi się importem, D8); przycisk z pinezką w nagłówku karty tylko na tablicy; ręczna kolejność kart osobno, później | propozycja |
 
 ## Zamknięcie etapu (2026-12-18)
 
