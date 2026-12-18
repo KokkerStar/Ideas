@@ -109,11 +109,9 @@ export function FilterBar({
           </button>
         ) : null}
 
-        {pickedTitle !== null ? (
-          <p className="filter-bar__picked" role="status">
-            {pickedIdeaAnnouncement(pickedTitle)}
-          </p>
-        ) : null}
+        <p className="filter-bar__picked" role="status">
+          {pickedTitle !== null ? pickedIdeaAnnouncement(pickedTitle) : null}
+        </p>
       </div>
     </div>
   );

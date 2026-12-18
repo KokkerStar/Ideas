@@ -673,6 +673,15 @@ textarea:focus-visible {
   overflow-wrap: anywhere;
 }
 
+/* Pusty region zostaje w drzewie dostępności, żeby czytnik ogłosił pierwsze losowanie. */
+.filter-bar__picked:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 @media (max-width: 34rem) {
   .filter-bar__search {
     flex: 1 1 100%;
