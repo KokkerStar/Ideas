@@ -1,9 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { type Idea } from '../domain';
 import { StorageReadError, StorageWriteError } from './ideaRepository';
 import { describeIdeaRepositoryContract } from './ideaRepository.contract';
-import { createLocalStorageIdeaRepository, IDEAS_STORAGE_KEY } from './localStorageIdeaRepository';
+import {
+  createLocalStorageIdeaRepository,
+  IDEAS_STORAGE_KEY,
+  subscribeToExternalIdeaChanges,
+} from './localStorageIdeaRepository';
 
 class MemoryStorage implements Storage {
   private readonly data = new Map<string, string>();
@@ -197,5 +201,39 @@ describe('localStorageIdeaRepository', () => {
     ).rejects.toBeInstanceOf(StorageReadError);
     expect(storage.setItemCalls).toBe(callsBeforeCorrupt);
     expect(storage.getItem(IDEAS_STORAGE_KEY)).toBe(corruptRaw);
+  });
+});
+
+function storageEvent(key: string | null, storageArea: Storage): Event {
+  const event = new Event('storage');
+  Object.assign(event, { key, storageArea });
+  return event;
+}
+
+describe('subscribeToExternalIdeaChanges', () => {
+  it('T12-R1: calls onChange for the ideas key and for clear() (key null) in the same storage', () => {
+    const target = new EventTarget();
+    const storage = new MemoryStorage();
+    const onChange = vi.fn();
+    subscribeToExternalIdeaChanges(target, storage, onChange);
+
+    target.dispatchEvent(storageEvent(IDEAS_STORAGE_KEY, storage));
+    target.dispatchEvent(storageEvent(null, storage));
+
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
+  it('T12-R2: ignores other keys, other storage areas, and events after unsubscribe', () => {
+    const target = new EventTarget();
+    const storage = new MemoryStorage();
+    const onChange = vi.fn();
+    const unsubscribe = subscribeToExternalIdeaChanges(target, storage, onChange);
+
+    target.dispatchEvent(storageEvent('ideas.settings.v1', storage));
+    target.dispatchEvent(storageEvent(IDEAS_STORAGE_KEY, new MemoryStorage()));
+    unsubscribe();
+    target.dispatchEvent(storageEvent(IDEAS_STORAGE_KEY, storage));
+
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

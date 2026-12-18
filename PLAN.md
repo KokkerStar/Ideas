@@ -104,6 +104,7 @@ type AppSettings = {    // preferencje wyglądu urządzenia (D23), osobny klucz 
 | T09 | Przyciski „Dodaj” i „Historia” z oknami (`<dialog>`) zamiast stałych sekcji | T08 |
 | T10 | Okno „Ustawienia” (zębatka): kopia zapasowa przeniesiona z tablicy + kopiowanie do schowka (JSON, Markdown) | T09 |
 | T11 | Motyw jasny/ciemny/systemowy i kolor akcentu w „Ustawieniach” | T10 |
+| T12 | Odświeżanie między kartami przeglądarki + „Anuluj” zwija „Szczegóły” | T10 |
 
 Podział sprawdzony skillem `writing-plans` („Task Right-Sizing”): każde zadanie kończy się samodzielnie testowalnym efektem, a logika domeny trafia do zadania, które jej używa (filtr i losowanie w T06, format kopii w T07). T05–T07 zależą tylko od T04, więc ich kolejność można zmienić.
 
@@ -153,11 +154,12 @@ Nowe wiersze dostają status `propozycja`; zmiana na `zatwierdzone` tylko po sł
 | 2026-12-18 | D22. T10: przycisk z ikoną zębatki (nazwa dostępna „Ustawienia”) w nagłówku otwiera okno `Dialog` (T09); sekcja „Kopia zapasowa” (T07, logika bez zmian) przenosi się spod tablicy do okna; nowa sekcja „Kopiuj dane”: JSON (ten sam format co plik eksportu, daje się zaimportować) i Markdown (`ideasToMarkdown` w domenie) przez `navigator.clipboard.writeText` wołane synchronicznie w kliknięciu; brak lub odmowa schowka → alert + pole tylko do odczytu z zaznaczonym tekstem do ręcznego skopiowania | zatwierdzone |
 | 2026-12-18 | D23. T11: `AppSettings` (motyw `system`/`light`/`dark`, 5 akcentów z palety T11, domyślnie systemowy + granat) w osobnym kluczu `ideas.settings.v1` przez synchroniczne `SettingsRepository` i `SettingsService`, zastosowane na `<html>` (`data-theme`, `data-accent`) przed pierwszym renderem; kopia zapasowa i kopiowanie **nie** obejmują ustawień (format `IdeasBackup` v1 bez zmian; wygląd to preferencja urządzenia); wszystkie kolory w CSS przez custom properties, paleta ciemna i akcenty z kontrastem tekstu ≥ 4.5:1 | zatwierdzone |
 | 2026-12-18 | D24. Przycisk „Historia” w nagłówku bez licznika (sama etykieta `Historia`); liczby zostają w nagłówkach sekcji okna. Zmianę wprowadził Architekt bezpośrednio na prośbę Dawida (zamykający PR, mały zakres) | zatwierdzone (prośba Dawida) |
+| 2026-12-18 | D25. T12: zmiany pomysłów w innej karcie tej samej przeglądarki odświeżają tablicę przez zdarzenie `storage` (`subscribeToExternalIdeaChanges` w `storage/`, `IdeaService.refresh()`, połączone w `main.tsx`); otwarta edycja karty i szkic w „Dodaj” zostają; „Anuluj” w „Dodaj” zwija „Szczegóły”. Wykonuje Architekt bezpośrednio na prośbę Dawida | zatwierdzone (wybór Dawida) |
 
 ## Zamknięcie etapu (2026-12-18)
 
 Etap zamknięty na prośbę Dawida. Na `main`:
 
-- **Zrobione:** T01–T10 (`done`) i poprawka D24. Aplikacja działa jako PWA na `https://kokkerstar.github.io/Ideas/`: szybkie dodawanie w oknie „Dodaj”, tablica nowych pomysłów z wyszukiwaniem, tagiem i „Losuj pomysł”, „Historia” (wykorzystane i archiwum), edycja/status/usuwanie w karcie, „Ustawienia” z kopią zapasową JSON (eksport/import z walidacją i potwierdzeniem) i kopiowaniem do schowka (JSON/Markdown).
+- **Zrobione:** T01–T10 (`done`), poprawka D24 i po zamknięciu T12 (D25). Aplikacja działa jako PWA na `https://kokkerstar.github.io/Ideas/`: szybkie dodawanie w oknie „Dodaj”, tablica nowych pomysłów z wyszukiwaniem, tagiem i „Losuj pomysł”, „Historia” (wykorzystane i archiwum), edycja/status/usuwanie w karcie, „Ustawienia” z kopią zapasową JSON (eksport/import z walidacją i potwierdzeniem) i kopiowaniem do schowka (JSON/Markdown).
 - **Odłożone:** T11 (motyw jasny/ciemny i kolor akcentu) — specyfikacja i plan `approved` w `docs/tasks/T11-theme-accent*.md`, gotowe do podjęcia bez zmian. Inne pomysły na później: „Poza MVP” wyżej (synchronizacja, kolejność kart, odświeżanie między kartami przeglądarki).
 - **Wznowienie:** nowy czat Architekta czyta `AGENTS.md`, ten plik i `docs/tasks/`; pierwszy krok Budowniczego: „Jesteś Budowniczym. Realizuj T11 (`docs/tasks/T11-theme-accent.md`)”.

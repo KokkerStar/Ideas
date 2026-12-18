@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createIdeaService } from './app';
-import { createLocalStorageIdeaRepository } from './storage';
+import { createLocalStorageIdeaRepository, subscribeToExternalIdeaChanges } from './storage';
 import App from './ui/App';
 
 const repo = createLocalStorageIdeaRepository(window.localStorage);
@@ -9,6 +9,10 @@ const ideaService = createIdeaService({
   repo,
   now: Date.now,
   newId: () => crypto.randomUUID(),
+});
+
+subscribeToExternalIdeaChanges(window, window.localStorage, () => {
+  ideaService.refresh();
 });
 
 createRoot(document.getElementById('root')!).render(
