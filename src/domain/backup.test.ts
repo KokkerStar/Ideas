@@ -20,6 +20,7 @@ function makeIdea(overrides: Partial<Idea> = {}): Idea {
     status: 'new',
     createdAt: 100,
     updatedAt: 100,
+    pinnedAt: null,
     ...overrides,
   };
 }
@@ -167,6 +168,7 @@ describe('backup domain', () => {
         'status',
         'createdAt',
         'updatedAt',
+        'pinnedAt',
       ]);
     }
   });
@@ -198,5 +200,24 @@ describe('backup domain', () => {
   it('T07-D6: backupFileName uses local date components', () => {
     expect(backupFileName(new Date(2026, 11, 5))).toBe('ideas-kopia-2026-12-05.json');
     expect(backupFileName(new Date(2026, 0, 9, 23, 55, 0))).toBe('ideas-kopia-2026-01-09.json');
+  });
+});
+
+describe('backup pinnedAt (T13)', () => {
+  it('T13-D6: parses old backups without pinnedAt as unpinned and keeps pins from new backups', () => {
+    const { pinnedAt: _omit, ...oldIdea } = makeIdea({ id: 'old' });
+    void _omit;
+    const pinned = makeIdea({ id: 'pin', pinnedAt: 77 });
+    const parsed = parseBackup(
+      JSON.stringify({
+        format: 'ideas-backup',
+        version: 1,
+        exportedAt: 1,
+        ideas: [oldIdea, pinned],
+      }),
+    );
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.backup.ideas.map((idea) => idea.pinnedAt)).toEqual([null, 77]);
   });
 });

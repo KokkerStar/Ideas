@@ -49,3 +49,23 @@ describe('isIdea', () => {
     expect(isIdea(undefined)).toBe(false);
   });
 });
+
+describe('isIdea pinnedAt (T13)', () => {
+  it('T13-D4: accepts missing, null and finite pinnedAt; rejects other values', () => {
+    const valid = {
+      id: 'id-1',
+      title: 'Apka',
+      description: '',
+      tags: [],
+      color: 'sand',
+      status: 'new',
+      createdAt: 1,
+      updatedAt: 1,
+    };
+    expect(isIdea(valid)).toBe(true);
+    expect(isIdea({ ...valid, pinnedAt: null })).toBe(true);
+    expect(isIdea({ ...valid, pinnedAt: 5 })).toBe(true);
+    expect(isIdea({ ...valid, pinnedAt: 'x' })).toBe(false);
+    expect(isIdea({ ...valid, pinnedAt: Number.NaN })).toBe(false);
+  });
+});

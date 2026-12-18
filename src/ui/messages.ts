@@ -7,6 +7,8 @@ export const UI_MESSAGES = {
   titleLabel: 'Co ci wpadło do głowy?',
   editTitleLabel: 'Tytuł',
   addHeaderButton: 'Dodaj',
+  pinTitle: 'Przypnij',
+  unpinTitle: 'Odepnij',
   historyButton: 'Historia',
   addButton: 'Dodaj pomysł',
   addDialogTitle: 'Nowy pomysł',
@@ -168,4 +170,8 @@ function pluralizeIdea(count: number): string {
 export function copySuccessMessage(count: number, format: 'json' | 'markdown'): string {
   const formatLabel = format === 'json' ? 'JSON' : 'Markdown';
   return `Skopiowano ${count} ${pluralizeIdea(count)} jako ${formatLabel}.`;
+}
+
+export function pinIdeaLabel(title: string, pinned: boolean): string {
+  return `${pinned ? 'Odepnij' : 'Przypnij'}: ${title}`;
 }

@@ -18,6 +18,7 @@ function makeIdea(overrides: Partial<Idea> & Pick<Idea, 'id' | 'title'>): Idea {
     status: 'new',
     createdAt: 1,
     updatedAt: 1,
+    pinnedAt: null,
     ...overrides,
   };
 }
@@ -325,5 +326,66 @@ describe('IdeaCard', () => {
     const alert = await within(article).findByRole('alert');
     expect(alert.textContent).toContain('Nie udało się zapisać zmian. Spróbuj ponownie.');
     expect(titleInput.value).toBe('Nowy tytuł');
+  });
+});
+
+describe('pin button (T13)', () => {
+  function boardTitles(): string[] {
+    const board = screen.getByRole('region', { name: 'Pomysły' });
+    return within(board)
+      .getAllByRole('article')
+      .map((article) => within(article).getByRole('heading', { level: 2 }).textContent ?? '');
+  }
+
+  it('T13-U1: pinning the oldest idea moves it to the top, updates the button and keeps focus', async () => {
+    const user = userEvent.setup();
+    renderApp(
+      createInMemoryIdeaRepository([
+        makeIdea({ id: 'a', title: 'Najnowszy', createdAt: 3 }),
+        makeIdea({ id: 'b', title: 'Środkowy', createdAt: 2 }),
+        makeIdea({ id: 'c', title: 'Najstarszy', createdAt: 1 }),
+      ]),
+    );
+
+    const pinButton = await screen.findByRole('button', { name: 'Przypnij: Najstarszy' });
+    expect(pinButton.getAttribute('aria-pressed')).toBe('false');
+    await user.click(pinButton);
+
+    await waitFor(() => {
+      expect(boardTitles()).toEqual(['Najstarszy', 'Najnowszy', 'Środkowy']);
+    });
+    const unpinButton = screen.getByRole('button', { name: 'Odepnij: Najstarszy' });
+    expect(unpinButton.getAttribute('aria-pressed')).toBe('true');
+    expect(document.activeElement).toBe(unpinButton);
+  });
+
+  it('T13-U2: unpinning returns the card to its date position', async () => {
+    const user = userEvent.setup();
+    renderApp(
+      createInMemoryIdeaRepository([
+        makeIdea({ id: 'a', title: 'Najnowszy', createdAt: 3 }),
+        makeIdea({ id: 'c', title: 'Najstarszy', createdAt: 1, pinnedAt: 9 }),
+      ]),
+    );
+
+    expect((await screen.findAllByRole('article')).length).toBe(2);
+    expect(boardTitles()).toEqual(['Najstarszy', 'Najnowszy']);
+    await user.click(screen.getByRole('button', { name: 'Odepnij: Najstarszy' }));
+
+    await waitFor(() => {
+      expect(boardTitles()).toEqual(['Najnowszy', 'Najstarszy']);
+    });
+  });
+
+  it('T13-U3: cards in History have no pin button', async () => {
+    const user = userEvent.setup();
+    renderApp(
+      createInMemoryIdeaRepository([makeIdea({ id: 'u', title: 'Użyty', status: 'used' })]),
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'Historia' }));
+    const dialog = screen.getByRole('dialog', { name: 'Historia' });
+    expect(within(dialog).getByRole('article')).toBeDefined();
+    expect(within(dialog).queryByRole('button', { name: /^(Przypnij|Odepnij):/ })).toBeNull();
   });
 });

@@ -13,6 +13,7 @@ function makeIdea(overrides: Partial<Idea> = {}): Idea {
     status: 'new',
     createdAt: 1000,
     updatedAt: 1000,
+    pinnedAt: null,
     ...overrides,
   };
 }

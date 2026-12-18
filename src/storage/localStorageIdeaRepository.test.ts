@@ -53,6 +53,7 @@ function makeIdea(overrides: Partial<Idea> = {}): Idea {
     status: 'new',
     createdAt: 1000,
     updatedAt: 1000,
+    pinnedAt: null,
     ...overrides,
   };
 }
@@ -235,5 +236,24 @@ describe('subscribeToExternalIdeaChanges', () => {
     target.dispatchEvent(storageEvent(IDEAS_STORAGE_KEY, storage));
 
     expect(onChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('legacy records (T13)', () => {
+  it('T13-R1: reads stored ideas without pinnedAt as unpinned and writes the field back', async () => {
+    const storage = new MemoryStorage();
+    const { pinnedAt: _omit, ...legacy } = makeIdea({ id: 'legacy' });
+    void _omit;
+    storage.setItem(IDEAS_STORAGE_KEY, JSON.stringify({ version: 1, ideas: [legacy] }));
+    const repo = createLocalStorageIdeaRepository(storage);
+
+    const ideas = await repo.list();
+    expect(ideas[0]!.pinnedAt).toBeNull();
+
+    await repo.save({ ...ideas[0]!, pinnedAt: 5 });
+    const raw = JSON.parse(storage.getItem(IDEAS_STORAGE_KEY)!) as {
+      ideas: { pinnedAt: unknown }[];
+    };
+    expect(raw.ideas[0]!.pinnedAt).toBe(5);
   });
 });
