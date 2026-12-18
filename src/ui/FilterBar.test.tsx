@@ -79,7 +79,7 @@ describe('FilterBar & board filtering', () => {
     await screen.findByRole('search', { name: 'Filtry pomysłów' });
 
     expect(cardTitles()).toEqual(['Apka']);
-    expect(screen.getByRole('status').textContent).toBe('Widoczne pomysły: 1 z 1');
+    expect(screen.getByText('Widoczne pomysły: 1 z 1').getAttribute('role')).toBe('status');
     expect(screen.queryByRole('button', { name: 'Wyczyść filtry' })).toBeNull();
     expect(screen.queryByLabelText('Pokaż')).toBeNull();
   });
@@ -262,7 +262,7 @@ describe('FilterBar & board filtering', () => {
 
     const boardSection = screen.getByRole('region', { name: 'Pomysły' });
     expect(document.activeElement).toBe(boardSection);
-    expect(screen.getByRole('status').textContent).toBe('Widoczne pomysły: 1 z 1');
+    expect(screen.getByText('Widoczne pomysły: 1 z 1').getAttribute('role')).toBe('status');
     expect(screen.getByRole('button', { name: 'Historia' })).toBeDefined();
   });
 
@@ -284,5 +284,21 @@ describe('FilterBar & board filtering', () => {
 
     expect(screen.queryByText(/^Wylosowano:/)).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Pomysły' }));
+  });
+
+  it('T12-U3: keeps the "Wylosowano" live region mounted (empty) before the first pick', async () => {
+    const user = userEvent.setup();
+    renderApp();
+
+    await screen.findByLabelText('Szukaj');
+    const region = document.querySelector('.filter-bar__picked');
+    expect(region).not.toBeNull();
+    expect(region!.getAttribute('role')).toBe('status');
+    expect(region!.textContent).toBe('');
+
+    await user.click(screen.getByRole('button', { name: 'Losuj pomysł' }));
+
+    expect(document.querySelector('.filter-bar__picked')).toBe(region);
+    expect(region!.textContent).toMatch(/^Wylosowano: /);
   });
 });

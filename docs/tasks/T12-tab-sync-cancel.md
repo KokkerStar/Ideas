@@ -2,7 +2,7 @@
 
 ## Status
 
-approved (Dawid, 2026-12-18) — wykonuje Architekt bezpośrednio (mały zakres, prośba Dawida)
+done (PR #27 i #28, Architekt bezpośrednio na prośbę Dawida, 2026-12-18)
 
 ## Cel
 
@@ -33,3 +33,8 @@ Gdy aplikacja jest otwarta w dwóch kartach tej samej przeglądarki, zmiana pomy
 | T12-U2 | `App.test.tsx` | „Dodaj szczegóły” → „Anuluj” → „Dodaj” → `aria-expanded="false"` |
 
 Oraz `npm run check` → kod 0, CI zielone; ręcznie: dwie karty `npm run preview`, dodanie w jednej pojawia się w drugiej.
+
+## Uzupełnienie (PR #28)
+
+Drobna poprawka z review T06 (nieblokująca): region `role="status"` z „Wylosowano: …” jest zawsze w DOM (pusty i wizualnie ukryty przed pierwszym losowaniem), żeby czytnik ekranu ogłosił także pierwsze losowanie. Pliki: `src/ui/FilterBar.tsx`, `src/ui/App.css`, `src/ui/FilterBar.test.tsx`. Test: **T12-U3** — region istnieje i jest pusty przed losowaniem, po losowaniu ten sam węzeł ma tekst `Wylosowano: …`.
+
