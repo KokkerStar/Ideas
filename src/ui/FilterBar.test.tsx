@@ -88,7 +88,7 @@ describe('FilterBar & board filtering', () => {
     const user = userEvent.setup();
     renderApp();
 
-    await user.click(await screen.findByRole('button', { name: 'Historia (2)' }));
+    await user.click(await screen.findByRole('button', { name: 'Historia' }));
 
     const dialog = screen.getByRole('dialog', { name: 'Historia' });
     const usedSection = within(dialog).getByRole('region', { name: 'Wykorzystane (1)' });
@@ -263,7 +263,7 @@ describe('FilterBar & board filtering', () => {
     const boardSection = screen.getByRole('region', { name: 'Pomysły' });
     expect(document.activeElement).toBe(boardSection);
     expect(screen.getByRole('status').textContent).toBe('Widoczne pomysły: 1 z 1');
-    expect(screen.getByRole('button', { name: 'Historia (2)' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Historia' })).toBeDefined();
   });
 
   it('T06-RF: archiving a picked card clears picked announcement and moves focus to board section', async () => {

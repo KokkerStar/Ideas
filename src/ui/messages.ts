@@ -7,6 +7,7 @@ export const UI_MESSAGES = {
   titleLabel: 'Co ci wpadło do głowy?',
   editTitleLabel: 'Tytuł',
   addHeaderButton: 'Dodaj',
+  historyButton: 'Historia',
   addButton: 'Dodaj pomysł',
   addDialogTitle: 'Nowy pomysł',
   historyDialogTitle: 'Historia',
@@ -104,10 +105,6 @@ export function removeTagFilterLabel(tag: string): string {
 
 export function visibleIdeasCount(visible: number, total: number): string {
   return `Widoczne pomysły: ${visible} z ${total}`;
-}
-
-export function historyButtonLabel(count: number): string {
-  return `Historia (${count})`;
 }
 
 export function historyUsedHeading(count: number): string {

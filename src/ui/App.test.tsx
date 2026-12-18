@@ -232,7 +232,7 @@ describe('App', () => {
     renderApp();
 
     const addButton = await screen.findByRole('button', { name: 'Dodaj pomysł' });
-    const historyButton = screen.getByRole('button', { name: 'Historia (0)' });
+    const historyButton = screen.getByRole('button', { name: 'Historia' });
 
     expect(addButton.textContent).toBe('Dodaj');
     expect(addButton.getAttribute('aria-haspopup')).toBe('dialog');

@@ -22,7 +22,7 @@ import { HistoryPanel } from './HistoryPanel';
 import { IdeaCard } from './IdeaCard';
 import { QuickAdd } from './QuickAdd';
 import { SettingsPanel } from './SettingsPanel';
-import { UI_MESSAGES, historyButtonLabel } from './messages';
+import { UI_MESSAGES } from './messages';
 import { useIdeas } from './useIdeas';
 import './App.css';
 
@@ -66,18 +66,10 @@ export default function App({ ideaService }: { ideaService: IdeaService }) {
   const settingsDialogTitleId = useId();
 
   const ideas = ideasState.state === 'ready' ? ideasState.ideas : EMPTY_IDEAS;
-  const { newIdeasCount, historyCount } = useMemo(() => {
-    let nextNew = 0;
-    let nextHistory = 0;
-    for (const idea of ideas) {
-      if (idea.status === 'new') {
-        nextNew += 1;
-      } else {
-        nextHistory += 1;
-      }
-    }
-    return { newIdeasCount: nextNew, historyCount: nextHistory };
-  }, [ideas]);
+  const newIdeasCount = useMemo(
+    () => ideas.filter((idea) => idea.status === 'new').length,
+    [ideas],
+  );
 
   const visibleIdeas = useMemo(() => filterIdeas(ideas, filter), [ideas, filter]);
   const pickedIdea =
@@ -196,7 +188,7 @@ export default function App({ ideaService }: { ideaService: IdeaService }) {
               aria-haspopup="dialog"
               onClick={handleOpenHistory}
             >
-              {historyButtonLabel(historyCount)}
+              {UI_MESSAGES.historyButton}
             </button>
             <button
               type="button"
