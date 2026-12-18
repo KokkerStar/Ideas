@@ -60,6 +60,13 @@ type IdeasBackup = {    // plik eksportu/importu, nie zapisywany w storage
 };
 ```
 
+```ts
+type AppSettings = {    // preferencje wyglądu urządzenia (D23), osobny klucz storage, poza kopią zapasową
+  theme: 'system' | 'light' | 'dark';                                // domyślnie 'system'
+  accent: 'granat' | 'zielen' | 'sliwka' | 'terakota' | 'grafit';    // domyślnie 'granat'
+};
+```
+
 - Kolor to nazwa z palety, a nie hex: paleta w CSS może się zmienić (np. tryb ciemny) bez migracji danych.
 - Kolejność tablicy: `createdAt` malejąco; edycja nie przesuwa karty.
 
@@ -95,6 +102,8 @@ type IdeasBackup = {    // plik eksportu/importu, nie zapisywany w storage
 | T01b | CI na Windows + skrypt `npm run check` | T01 |
 | T08 | (po MVP) PWA + hosting GitHub Pages | T07 |
 | T09 | Przyciski „Dodaj” i „Historia” z oknami (`<dialog>`) zamiast stałych sekcji | T08 |
+| T10 | Okno „Ustawienia” (zębatka): kopia zapasowa przeniesiona z tablicy + kopiowanie do schowka (JSON, Markdown) | T09 |
+| T11 | Motyw jasny/ciemny/systemowy i kolor akcentu w „Ustawieniach” | T10 |
 
 Podział sprawdzony skillem `writing-plans` („Task Right-Sizing”): każde zadanie kończy się samodzielnie testowalnym efektem, a logika domeny trafia do zadania, które jej używa (filtr i losowanie w T06, format kopii w T07). T05–T07 zależą tylko od T04, więc ich kolejność można zmienić.
 
@@ -141,3 +150,5 @@ Nowe wiersze dostają status `propozycja`; zmiana na `zatwierdzone` tylko po sł
 | 2026-12-15 | D19. T08: PWA bez zależności (ręczny `public/sw.js`: nawigacja najpierw z sieci, pliki `/assets/` z hashem najpierw z cache; manifest i ikony PNG w `public/`); względne ścieżki (`base: './'`); publikacja na GitHub Pages przez GitHub Actions przy każdym merge na `main` (`https://kokkerstar.github.io/Ideas/`); `navigator.storage.persist()` przy starcie; dane na stronie w sieci są osobne od lokalnej wersji, przenosi się je eksportem/importem (T07) | zatwierdzone |
 | 2026-12-15 | D20. Logo aplikacji: jasna, świecąca żarówka (półprzezroczysta bańka z poświatą, żarnik w kształcie pętli, złoty gwint) na ciepłym żółto-pomarańczowym gradiencie `#FFD35C` → `#F2A93B` (kierunek wskazany przez Dawida, własny rysunek); ten sam rysunek w `public/favicon.svg` i ikonach `public/icons/` (maskable i apple-touch bez zaokrągleń, z marginesem bezpieczeństwa) | zatwierdzone |
 | 2026-12-18 | D21. T09: główny ekran = tablica tylko nowych pomysłów (`new`); pomysły `used` i `archived` w oknie „Historia” z pełnymi akcjami kart; filtr „Pokaż” znika, domyślny filtr domeny `status: 'new'`; formularz dodawania w oknie „Dodaj”; okna to natywny `<dialog>` + `showModal()` jak w Learnter T20; edycja zostaje w karcie (D16) | zatwierdzone |
+| 2026-12-18 | D22. T10: przycisk z ikoną zębatki (nazwa dostępna „Ustawienia”) w nagłówku otwiera okno `Dialog` (T09); sekcja „Kopia zapasowa” (T07, logika bez zmian) przenosi się spod tablicy do okna; nowa sekcja „Kopiuj dane”: JSON (ten sam format co plik eksportu, daje się zaimportować) i Markdown (`ideasToMarkdown` w domenie) przez `navigator.clipboard.writeText` wołane synchronicznie w kliknięciu; brak lub odmowa schowka → alert + pole tylko do odczytu z zaznaczonym tekstem do ręcznego skopiowania | zatwierdzone |
+| 2026-12-18 | D23. T11: `AppSettings` (motyw `system`/`light`/`dark`, 5 akcentów z palety T11, domyślnie systemowy + granat) w osobnym kluczu `ideas.settings.v1` przez synchroniczne `SettingsRepository` i `SettingsService`, zastosowane na `<html>` (`data-theme`, `data-accent`) przed pierwszym renderem; kopia zapasowa i kopiowanie **nie** obejmują ustawień (format `IdeasBackup` v1 bez zmian; wygląd to preferencja urządzenia); wszystkie kolory w CSS przez custom properties, paleta ciemna i akcenty z kontrastem tekstu ≥ 4.5:1 | zatwierdzone |
