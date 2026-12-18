@@ -1,4 +1,4 @@
-import { type Idea } from '../domain';
+import { normalizeIdeaRecord, type Idea } from '../domain';
 
 export interface IdeaRepository {
   /** Wszystkie pomysły, createdAt malejąco; przy równym createdAt id rosnąco. */
@@ -26,16 +26,7 @@ export class StorageWriteError extends Error {
 }
 
 export function cloneIdea(idea: Idea): Idea {
-  return {
-    id: idea.id,
-    title: idea.title,
-    description: idea.description,
-    tags: [...idea.tags],
-    color: idea.color,
-    status: idea.status,
-    createdAt: idea.createdAt,
-    updatedAt: idea.updatedAt,
-  };
+  return normalizeIdeaRecord(idea);
 }
 
 export function compareIdeas(a: Idea, b: Idea): number {

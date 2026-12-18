@@ -18,6 +18,7 @@ function makeIdea(overrides: Partial<Idea> & Pick<Idea, 'id' | 'title'>): Idea {
     status: 'new',
     createdAt: 1000,
     updatedAt: 1000,
+    pinnedAt: null,
     ...overrides,
   };
 }
@@ -135,5 +136,21 @@ describe('pickRandomIdea', () => {
     expect(pickRandomIdea([a, b, c], 'missing', () => 0)).toBe(a);
     expect(pickRandomIdea([a, b, c], 'missing', () => 0.999)).toBe(c);
     expect(pickRandomIdea([a, b, c], null, () => 1)).toBe(c);
+  });
+});
+
+describe('board order with pins (T13)', () => {
+  it('T13-D5: pinned ideas first (latest pin first), then the rest in input order', () => {
+    const a = makeIdea({ id: 'a', title: 'A', createdAt: 3 });
+    const b = makeIdea({ id: 'b', title: 'B', createdAt: 2, pinnedAt: 10 });
+    const c = makeIdea({ id: 'c', title: 'C', createdAt: 1, pinnedAt: 20 });
+    const d = makeIdea({ id: 'd', title: 'D', createdAt: 0 });
+
+    expect(filterIdeas([a, b, c, d], DEFAULT_IDEA_FILTER).map((idea) => idea.id)).toEqual([
+      'c',
+      'b',
+      'a',
+      'd',
+    ]);
   });
 });

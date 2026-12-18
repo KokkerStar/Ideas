@@ -30,6 +30,8 @@ export type Idea = {
   status: IdeaStatus;
   createdAt: number;
   updatedAt: number;
+  /** Epoch ms przypięcia na tablicy (D26); null = nieprzypięty. */
+  pinnedAt: number | null;
 };
 
 export type IdeaDraft = {
@@ -39,7 +41,12 @@ export type IdeaDraft = {
   color?: IdeaColor;
 };
 
-export type IdeaPatch = Partial<Pick<Idea, 'title' | 'description' | 'tags' | 'color' | 'status'>>;
+export type IdeaPatch = Partial<
+  Pick<Idea, 'title' | 'description' | 'tags' | 'color' | 'status'>
+> & {
+  /** true przypina (gdy nieprzypięty), false odpina. */
+  pinned?: boolean;
+};
 
 export type IdeaError =
   | { field: 'title'; code: 'required' | 'tooLong' }
@@ -120,6 +127,7 @@ export function createIdea(
       status: 'new',
       createdAt: deps.now,
       updatedAt: deps.now,
+      pinnedAt: null,
     },
   };
 }
@@ -128,12 +136,48 @@ function areTagsEqual(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((tag, index) => tag === b[index]);
 }
 
+function nextPinnedAt(
+  idea: Idea,
+  patch: IdeaPatch,
+  status: IdeaStatus,
+  now: number,
+): number | null {
+  if (status !== 'new') {
+    return null;
+  }
+  if (patch.pinned === true) {
+    return idea.pinnedAt ?? now;
+  }
+  if (patch.pinned === false) {
+    return null;
+  }
+  return idea.pinnedAt;
+}
+
+/** Kopia rekordu z danych zapisanych albo kopii zapasowej; brak `pinnedAt` (starsze dane) = null. */
+export function normalizeIdeaRecord(
+  record: Omit<Idea, 'pinnedAt'> & { pinnedAt?: number | null },
+): Idea {
+  return {
+    id: record.id,
+    title: record.title,
+    description: record.description,
+    tags: [...record.tags],
+    color: record.color,
+    status: record.status,
+    createdAt: record.createdAt,
+    updatedAt: record.updatedAt,
+    pinnedAt: record.pinnedAt ?? null,
+  };
+}
+
 export function updateIdea(idea: Idea, patch: IdeaPatch, now: number): IdeaResult {
   const title = patch.title !== undefined ? patch.title.trim() : idea.title;
   const description = patch.description !== undefined ? patch.description.trim() : idea.description;
   const tags = patch.tags !== undefined ? normalizeTags(patch.tags) : [...idea.tags];
   const color = patch.color !== undefined ? patch.color : idea.color;
   const status = patch.status !== undefined ? patch.status : idea.status;
+  const pinnedAt = nextPinnedAt(idea, patch, status, now);
 
   const errors = validateIdeaFields(title, description, tags);
   if (errors.length > 0) {
@@ -145,6 +189,7 @@ export function updateIdea(idea: Idea, patch: IdeaPatch, now: number): IdeaResul
     description === idea.description &&
     color === idea.color &&
     status === idea.status &&
+    pinnedAt === idea.pinnedAt &&
     areTagsEqual(tags, idea.tags);
 
   return {
@@ -158,6 +203,7 @@ export function updateIdea(idea: Idea, patch: IdeaPatch, now: number): IdeaResul
       status,
       createdAt: idea.createdAt,
       updatedAt: unchanged ? idea.updatedAt : now,
+      pinnedAt,
     },
   };
 }

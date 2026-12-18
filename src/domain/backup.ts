@@ -1,4 +1,4 @@
-import { IDEA_LIMITS, normalizeTags, type Idea } from './idea';
+import { IDEA_LIMITS, normalizeIdeaRecord, normalizeTags, type Idea } from './idea';
 import { isIdea } from './isIdea';
 
 export type IdeasBackup = {
@@ -25,16 +25,7 @@ function charLength(text: string): number {
 }
 
 function copyIdea(idea: Idea): Idea {
-  return {
-    id: idea.id,
-    title: idea.title,
-    description: idea.description,
-    tags: [...idea.tags],
-    color: idea.color,
-    status: idea.status,
-    createdAt: idea.createdAt,
-    updatedAt: idea.updatedAt,
-  };
+  return normalizeIdeaRecord(idea);
 }
 
 export function isValidIdea(value: unknown): value is Idea {

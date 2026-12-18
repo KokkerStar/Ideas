@@ -17,6 +17,7 @@ describe('createInMemoryIdeaRepository initial state', () => {
       status: 'new',
       createdAt: 10,
       updatedAt: 10,
+      pinnedAt: null,
     };
 
     const repo = createInMemoryIdeaRepository([initialIdea]);
@@ -33,6 +34,7 @@ describe('createInMemoryIdeaRepository initial state', () => {
         status: 'new',
         createdAt: 10,
         updatedAt: 10,
+        pinnedAt: null,
       },
     ]);
   });

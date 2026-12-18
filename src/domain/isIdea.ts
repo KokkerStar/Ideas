@@ -21,6 +21,7 @@ export function isIdea(value: unknown): value is Idea {
     typeof record.status === 'string' &&
     VALID_STATUSES.has(record.status) &&
     Number.isFinite(record.createdAt) &&
-    Number.isFinite(record.updatedAt)
+    Number.isFinite(record.updatedAt) &&
+    (record.pinnedAt === undefined || record.pinnedAt === null || Number.isFinite(record.pinnedAt))
   );
 }

@@ -14,6 +14,7 @@ import {
   deleteIdeaLabel,
   editIdeaLabel,
   filterTagLabel,
+  pinIdeaLabel,
   statusIdeaLabel,
 } from './messages';
 
@@ -68,7 +69,8 @@ export function IdeaCard({
     }
   }, [mode]);
 
-  const cardClassName = `card card--${idea.color}${idea.status === 'archived' ? ' card--archived' : ''}${picked ? ' card--picked' : ''}`;
+  const isPinned = idea.pinnedAt !== null;
+  const cardClassName = `card card--${idea.color}${idea.status === 'archived' ? ' card--archived' : ''}${isPinned ? ' card--pinned' : ''}${picked ? ' card--picked' : ''}`;
   const alertMessage =
     alert === 'missing'
       ? UI_MESSAGES.notFoundError
@@ -115,6 +117,25 @@ export function IdeaCard({
       }
       returnFocusTargetRef.current = 'edit';
       setMode('view');
+    } catch (error) {
+      setAlert(error instanceof IdeaNotFoundError ? 'missing' : 'save');
+    } finally {
+      pendingRef.current = false;
+      setPending(false);
+    }
+  }
+
+  async function handleTogglePin() {
+    if (pendingRef.current) {
+      return;
+    }
+
+    pendingRef.current = true;
+    setPending(true);
+    setAlert(null);
+
+    try {
+      await ideaService.update(idea.id, { pinned: idea.pinnedAt === null });
     } catch (error) {
       setAlert(error instanceof IdeaNotFoundError ? 'missing' : 'save');
     } finally {
@@ -257,7 +278,33 @@ export function IdeaCard({
         </h2>
         {idea.status !== 'new' ? (
           <span className="card__status">{IDEA_STATUS_LABELS[idea.status]}</span>
-        ) : null}
+        ) : (
+          <button
+            type="button"
+            className="card__pin"
+            aria-pressed={isPinned}
+            aria-label={pinIdeaLabel(idea.title, isPinned)}
+            title={isPinned ? UI_MESSAGES.unpinTitle : UI_MESSAGES.pinTitle}
+            disabled={pending}
+            onClick={handleTogglePin}
+          >
+            <svg
+              className="card__pin-icon"
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill={isPinned ? 'currentColor' : 'none'}
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 3h6l-1 6 4 4H6l4-4-1-6z" />
+              <path d="M12 13v8" />
+            </svg>
+          </button>
+        )}
       </div>
 
       {idea.description !== '' ? <p className="card__description">{idea.description}</p> : null}

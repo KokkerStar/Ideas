@@ -27,6 +27,7 @@ describe('createIdea', () => {
         status: 'new',
         createdAt: 1000,
         updatedAt: 1000,
+        pinnedAt: null,
       },
     });
   });
@@ -70,6 +71,7 @@ describe('createIdea', () => {
         status: 'new',
         createdAt: 1000,
         updatedAt: 1000,
+        pinnedAt: null,
       },
     });
 
@@ -122,6 +124,7 @@ describe('createIdea', () => {
         status: 'new',
         createdAt: 1000,
         updatedAt: 1000,
+        pinnedAt: null,
       },
     });
   });
@@ -199,6 +202,7 @@ describe('updateIdea', () => {
     status: 'new',
     createdAt: 1000,
     updatedAt: 1000,
+    pinnedAt: null,
   };
 
   it('T02-U1 updates status and updatedAt while keeping other fields unchanged', () => {
@@ -211,6 +215,7 @@ describe('updateIdea', () => {
         ...baseIdea,
         status: 'used',
         updatedAt: 2000,
+        pinnedAt: null,
       },
     });
     expect(baseIdea).toEqual(snapshot);
@@ -255,6 +260,7 @@ describe('updateIdea', () => {
         ...baseIdea,
         tags: ['nowy'],
         updatedAt: 2000,
+        pinnedAt: null,
       },
     });
 
@@ -265,7 +271,52 @@ describe('updateIdea', () => {
         ...baseIdea,
         tags: ['ai', 'web'],
         updatedAt: 2000,
+        pinnedAt: null,
       },
     });
+  });
+});
+
+describe('pinning (T13)', () => {
+  const base: Idea = {
+    id: 'p1',
+    title: 'Pinezka',
+    description: '',
+    tags: [],
+    color: 'sand',
+    status: 'new',
+    createdAt: 10,
+    updatedAt: 10,
+    pinnedAt: null,
+  };
+
+  it('T13-D1: createIdea sets pinnedAt to null', () => {
+    const result = createIdea({ title: 'Nowy' }, { now: 5, newId: () => 'x' });
+    expect(result.ok && result.idea.pinnedAt).toBeNull();
+  });
+
+  it('T13-D2: pinned true sets pinnedAt and updatedAt; pinning again changes nothing; pinned false clears', () => {
+    const first = updateIdea(base, { pinned: true }, 50);
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    expect(first.idea.pinnedAt).toBe(50);
+    expect(first.idea.updatedAt).toBe(50);
+
+    const second = updateIdea(first.idea, { pinned: true }, 70);
+    expect(second.ok && second.idea).toEqual(first.idea);
+
+    const unpinned = updateIdea(first.idea, { pinned: false }, 90);
+    expect(unpinned.ok && unpinned.idea.pinnedAt).toBeNull();
+    expect(unpinned.ok && unpinned.idea.updatedAt).toBe(90);
+  });
+
+  it('T13-D3: changing status to used or archived clears the pin', () => {
+    const pinned: Idea = { ...base, pinnedAt: 40 };
+    const used = updateIdea(pinned, { status: 'used' }, 60);
+    expect(used.ok && used.idea.pinnedAt).toBeNull();
+    const archived = updateIdea(pinned, { status: 'archived', pinned: true }, 60);
+    expect(archived.ok && archived.idea.pinnedAt).toBeNull();
+    const edited = updateIdea(pinned, { title: 'Nowy tytuł' }, 60);
+    expect(edited.ok && edited.idea.pinnedAt).toBe(40);
   });
 });
