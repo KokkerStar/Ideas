@@ -5,7 +5,13 @@ import { DEFAULT_IDEA_COLOR, type IdeaColor, type IdeaError } from '../domain';
 import { ColorPicker, DescriptionField, TagsField } from './fields';
 import { UI_MESSAGES, ideaErrorMessage } from './messages';
 
-export function QuickAdd({ ideaService }: { ideaService: IdeaService }) {
+type QuickAddProps = {
+  ideaService: IdeaService;
+  onAdded?: () => void;
+  onCancel?: () => void;
+};
+
+export function QuickAdd({ ideaService, onAdded, onCancel }: QuickAddProps) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [tagsText, setTagsText] = useState('');
@@ -47,6 +53,23 @@ export function QuickAdd({ ideaService }: { ideaService: IdeaService }) {
     }
   }
 
+  function resetDraft() {
+    setTitle('');
+    setDescription('');
+    setTagsText('');
+    setColor(DEFAULT_IDEA_COLOR);
+    setErrors([]);
+    setSaveFailed(false);
+  }
+
+  function handleCancel() {
+    if (submittingRef.current) {
+      return;
+    }
+    resetDraft();
+    onCancel?.();
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submittingRef.current) {
@@ -76,7 +99,11 @@ export function QuickAdd({ ideaService }: { ideaService: IdeaService }) {
       setDescription('');
       setTagsText('');
       setColor(DEFAULT_IDEA_COLOR);
-      titleRef.current?.focus();
+      if (onAdded !== undefined) {
+        onAdded();
+      } else {
+        titleRef.current?.focus();
+      }
     } catch {
       setSaveFailed(true);
     } finally {
@@ -86,7 +113,7 @@ export function QuickAdd({ ideaService }: { ideaService: IdeaService }) {
   }
 
   return (
-    <section className="quick-add" aria-label={UI_MESSAGES.addButton}>
+    <div className="quick-add">
       <form className="quick-add__form" onSubmit={handleSubmit} noValidate>
         <div className="quick-add__primary">
           <label className="quick-add__title-label" htmlFor={titleId}>
@@ -115,6 +142,16 @@ export function QuickAdd({ ideaService }: { ideaService: IdeaService }) {
           <button type="submit" className="quick-add__submit" disabled={submitting}>
             {UI_MESSAGES.addButton}
           </button>
+          {onCancel !== undefined ? (
+            <button
+              type="button"
+              className="quick-add__cancel"
+              disabled={submitting}
+              onClick={handleCancel}
+            >
+              {UI_MESSAGES.cancelButton}
+            </button>
+          ) : null}
           <button
             type="button"
             className="quick-add__toggle"
@@ -145,6 +182,6 @@ export function QuickAdd({ ideaService }: { ideaService: IdeaService }) {
           <ColorPicker value={color} onChange={setColor} />
         </div>
       </form>
-    </section>
+    </div>
   );
 }

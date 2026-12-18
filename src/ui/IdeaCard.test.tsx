@@ -134,7 +134,7 @@ describe('IdeaCard', () => {
     expect(tagItems.map((item) => item.textContent)).toEqual(['#web', '#nowy']);
   });
 
-  it('T05-U5: changes status to used via select, displays badge, and persists to repo', async () => {
+  it('T05-U5: changes status to used via select, displays badge in History, and persists to repo', async () => {
     const user = userEvent.setup();
     const repo = createInMemoryIdeaRepository([makeIdea({ id: 'a', title: 'Apka' })]);
     renderApp(repo);
@@ -142,23 +142,26 @@ describe('IdeaCard', () => {
     const statusSelect = (await screen.findByLabelText('Status: Apka')) as HTMLSelectElement;
     await user.selectOptions(statusSelect, 'used');
 
-    const article = screen.getByRole('article');
+    await user.click(await screen.findByRole('button', { name: 'Historia (1)' }));
+    const dialog = screen.getByRole('dialog', { name: 'Historia' });
+    const article = within(dialog).getByRole('article');
     expect(
       await within(article).findByText('Wykorzystany', { selector: ':not(option)' }),
     ).toBeDefined();
     expect((await repo.list())[0]?.status).toBe('used');
   });
 
-  it('T05-U6: changes status to archived, applies card--archived class and displays badge', async () => {
+  it('T05-U6: changes status to archived, applies card--archived class and displays badge in History', async () => {
     const user = userEvent.setup();
     const repo = createInMemoryIdeaRepository([makeIdea({ id: 'a', title: 'Apka' })]);
     renderApp(repo);
 
     const statusSelect = (await screen.findByLabelText('Status: Apka')) as HTMLSelectElement;
     await user.selectOptions(statusSelect, 'archived');
-    await user.selectOptions(screen.getByLabelText('Pokaż'), 'archived');
 
-    const article = await screen.findByRole('article');
+    await user.click(await screen.findByRole('button', { name: 'Historia (1)' }));
+    const dialog = screen.getByRole('dialog', { name: 'Historia' });
+    const article = await within(dialog).findByRole('article');
     await waitFor(() => {
       expect(article.classList.contains('card--archived')).toBe(true);
     });
@@ -250,11 +253,7 @@ describe('IdeaCard', () => {
     await user.selectOptions(statusSelectB, 'used');
 
     await waitFor(() => {
-      expect(
-        within(screen.getAllByRole('article')[1]!).getByText('Wykorzystany', {
-          selector: ':not(option)',
-        }),
-      ).toBeDefined();
+      expect(screen.getByRole('button', { name: 'Historia (1)' })).toBeDefined();
     });
 
     expect(titleInputA.value).toBe('Karta A w trakcie');

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { StrictMode } from 'react';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createIdeaService } from '../app';
@@ -38,37 +38,45 @@ function renderApp(repo: IdeaRepository = createInMemoryIdeaRepository()) {
   return { ideaService };
 }
 
+async function openAddDialog(user: ReturnType<typeof userEvent.setup>) {
+  const openButton = await screen.findByRole('button', { name: 'Dodaj pomysł' });
+  await user.click(openButton);
+  const dialog = screen.getByRole('dialog', { name: 'Nowy pomysł' }) as HTMLDialogElement;
+  const titleInput = within(dialog).getByLabelText('Co ci wpadło do głowy?') as HTMLInputElement;
+  return { openButton, dialog, titleInput };
+}
+
 describe('App', () => {
   it('T04-U1: shows empty board message and no cards when repository is empty', async () => {
     renderApp();
 
     expect(
-      await screen.findByText('Tablica jest pusta. Zapisz pierwszy pomysł w polu powyżej.'),
+      await screen.findByText('Tablica jest pusta. Kliknij „Dodaj”, żeby zapisać pierwszy pomysł.'),
     ).toBeDefined();
     expect(screen.queryAllByRole('article')).toHaveLength(0);
   });
 
-  it('T04-U2: saves an idea on Enter, clears title input, and restores focus to it', async () => {
+  it('T04-U2: saves an idea on Enter, clears title input, and restores focus to Add button', async () => {
     const user = userEvent.setup();
     renderApp();
 
-    const titleInput = (await screen.findByLabelText('Co ci wpadło do głowy?')) as HTMLInputElement;
+    const { openButton, titleInput } = await openAddDialog(user);
     await user.type(titleInput, 'Apka do przepisów{Enter}');
 
     const heading = await screen.findByRole('heading', { level: 2, name: 'Apka do przepisów' });
     expect(heading).toBeDefined();
     expect(titleInput.value).toBe('');
-    expect(document.activeElement).toBe(titleInput);
+    expect(document.activeElement).toBe(openButton);
   });
 
   it('T04-U3: shows validation error and marks title invalid on whitespace-only submit', async () => {
     const user = userEvent.setup();
     renderApp();
 
-    const titleInput = (await screen.findByLabelText('Co ci wpadło do głowy?')) as HTMLInputElement;
+    const { dialog, titleInput } = await openAddDialog(user);
     await user.type(titleInput, '   {Enter}');
 
-    const errorEl = await screen.findByText('Wpisz tytuł pomysłu.');
+    const errorEl = await within(dialog).findByText('Wpisz tytuł pomysłu.');
     expect(errorEl).toBeDefined();
     expect(titleInput.getAttribute('aria-invalid')).toBe('true');
     expect(titleInput.getAttribute('aria-describedby')).toContain(errorEl.id);
@@ -80,15 +88,15 @@ describe('App', () => {
     const user = userEvent.setup();
     renderApp();
 
-    const titleInput = (await screen.findByLabelText('Co ci wpadło do głowy?')) as HTMLInputElement;
+    const { dialog, titleInput } = await openAddDialog(user);
     await user.type(titleInput, '   {Enter}');
-    expect(await screen.findByText('Wpisz tytuł pomysłu.')).toBeDefined();
+    expect(await within(dialog).findByText('Wpisz tytuł pomysłu.')).toBeDefined();
 
     await user.clear(titleInput);
     await user.type(titleInput, 'Dobry pomysł{Enter}');
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Dobry pomysł' })).toBeDefined();
-    expect(screen.queryByText('Wpisz tytuł pomysłu.')).toBeNull();
+    expect(within(dialog).queryByText('Wpisz tytuł pomysłu.')).toBeNull();
     expect(titleInput.getAttribute('aria-invalid')).toBeNull();
   });
 
@@ -96,18 +104,18 @@ describe('App', () => {
     const user = userEvent.setup();
     renderApp();
 
-    const titleInput = await screen.findByLabelText('Co ci wpadło do głowy?');
-    const detailsToggle = screen.getByRole('button', { name: 'Dodaj szczegóły' });
+    const { openButton, dialog, titleInput } = await openAddDialog(user);
+    const detailsToggle = within(dialog).getByRole('button', { name: 'Dodaj szczegóły' });
     expect(detailsToggle.getAttribute('aria-expanded')).toBe('false');
 
     await user.click(detailsToggle);
     expect(detailsToggle.getAttribute('aria-expanded')).toBe('true');
 
     await user.type(titleInput, 'Planer zakupów');
-    await user.type(screen.getByLabelText('Opis'), 'Lista zakupów');
-    await user.type(screen.getByLabelText('Tagi'), 'Web, AI, web');
-    await user.click(screen.getByRole('radio', { name: 'Mięta' }));
-    await user.click(screen.getByRole('button', { name: 'Dodaj pomysł' }));
+    await user.type(within(dialog).getByLabelText('Opis'), 'Lista zakupów');
+    await user.type(within(dialog).getByLabelText('Tagi'), 'Web, AI, web');
+    await user.click(within(dialog).getByRole('radio', { name: 'Mięta' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Dodaj pomysł' }));
 
     const article = await screen.findByRole('article');
     expect(article.classList.contains('card--mint')).toBe(true);
@@ -119,7 +127,10 @@ describe('App', () => {
     const tagItems = within(article).getAllByRole('listitem');
     expect(tagItems.map((item) => item.textContent)).toEqual(['#web', '#ai']);
 
-    expect((screen.getByRole('radio', { name: 'Piasek' }) as HTMLInputElement).checked).toBe(true);
+    await user.click(openButton);
+    expect(
+      (within(dialog).getByRole('radio', { name: 'Piasek' }) as HTMLInputElement).checked,
+    ).toBe(true);
     expect(detailsToggle.getAttribute('aria-expanded')).toBe('true');
   });
 
@@ -144,7 +155,7 @@ describe('App', () => {
     ).toBeDefined();
   });
 
-  it('T04-U6: shows read error alert and hides quick-add input when list() rejects', async () => {
+  it('T04-U6: shows read error alert and hides quick-add input and header actions when list() rejects', async () => {
     const repo: IdeaRepository = {
       ...createInMemoryIdeaRepository(),
       list: () => Promise.reject(new Error('corrupt storage')),
@@ -157,6 +168,8 @@ describe('App', () => {
       'Nie udało się odczytać zapisanych pomysłów. Zapisane dane zostały nienaruszone.',
     );
     expect(screen.queryByLabelText('Co ci wpadło do głowy?')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Dodaj pomysł' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Historia/ })).toBeNull();
   });
 
   it('T04-U7: shows save error alert, preserves input text, and does not add a card when save() rejects', async () => {
@@ -168,10 +181,10 @@ describe('App', () => {
 
     renderApp(repo);
 
-    const titleInput = (await screen.findByLabelText('Co ci wpadło do głowy?')) as HTMLInputElement;
+    const { dialog, titleInput } = await openAddDialog(user);
     await user.type(titleInput, 'Ważny pomysł{Enter}');
 
-    const alert = await screen.findByRole('alert');
+    const alert = await within(dialog).findByRole('alert');
     expect(alert.textContent).toContain('Nie udało się zapisać pomysłu. Spróbuj ponownie.');
     expect(titleInput.value).toBe('Ważny pomysł');
     expect(screen.queryAllByRole('article')).toHaveLength(0);
@@ -197,13 +210,13 @@ describe('App', () => {
 
     renderApp(repo);
 
-    const titleInput = (await screen.findByLabelText('Co ci wpadło do głowy?')) as HTMLInputElement;
+    const { dialog, titleInput } = await openAddDialog(user);
     await user.type(titleInput, 'Jeden pomysł');
     await user.keyboard('{Enter}{Enter}');
 
     expect(saveCalls).toBe(1);
     expect(
-      (screen.getByRole('button', { name: 'Dodaj pomysł' }) as HTMLButtonElement).disabled,
+      (within(dialog).getByRole('button', { name: 'Dodaj pomysł' }) as HTMLButtonElement).disabled,
     ).toBe(true);
 
     resolveSave();
@@ -212,5 +225,81 @@ describe('App', () => {
       expect(screen.getAllByRole('article')).toHaveLength(1);
     });
     expect(saveCalls).toBe(1);
+  });
+
+  it('T09-A1: shows Add and History buttons on start and hides title input from accessibility tree', async () => {
+    renderApp();
+
+    const addButton = await screen.findByRole('button', { name: 'Dodaj pomysł' });
+    const historyButton = screen.getByRole('button', { name: 'Historia (0)' });
+
+    expect(addButton.textContent).toBe('Dodaj');
+    expect(addButton.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(historyButton.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(screen.queryByRole('textbox', { name: 'Co ci wpadło do głowy?' })).toBeNull();
+  });
+
+  it('T09-A2: submitting in Add dialog closes it, shows status, adds card, and returns focus to Add button', async () => {
+    const user = userEvent.setup();
+    renderApp();
+
+    const { openButton, dialog, titleInput } = await openAddDialog(user);
+    expect(document.activeElement).toBe(titleInput);
+
+    await user.type(titleInput, 'Szybki pomysł{Enter}');
+
+    await waitFor(() => {
+      expect(dialog.open).toBe(false);
+    });
+    expect(screen.getByRole('heading', { level: 2, name: 'Szybki pomysł' })).toBeDefined();
+    expect(
+      screen.getAllByRole('status').some((node) => node.textContent === 'Dodano pomysł.'),
+    ).toBe(true);
+    expect(document.activeElement).toBe(openButton);
+
+    await user.click(openButton);
+    expect(screen.queryByText('Dodano pomysł.')).toBeNull();
+  });
+
+  it('T09-A3: preserves draft after native close and clears draft on Cancel', async () => {
+    const user = userEvent.setup();
+    renderApp();
+
+    const { openButton, dialog, titleInput } = await openAddDialog(user);
+    await user.type(titleInput, 'Szkic pomysłu');
+
+    act(() => {
+      dialog.close();
+    });
+    expect(dialog.open).toBe(false);
+    expect(document.activeElement).toBe(openButton);
+
+    await user.click(openButton);
+    expect(dialog.open).toBe(true);
+    expect(titleInput.value).toBe('Szkic pomysłu');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Anuluj' }));
+    expect(dialog.open).toBe(false);
+    expect(document.activeElement).toBe(openButton);
+
+    await user.click(openButton);
+    expect(titleInput.value).toBe('');
+  });
+
+  it('T09-A4: keeps Add dialog open with alert and draft when save rejects', async () => {
+    const user = userEvent.setup();
+    const repo: IdeaRepository = {
+      ...createInMemoryIdeaRepository(),
+      save: () => Promise.reject(new Error('quota')),
+    };
+    renderApp(repo);
+
+    const { dialog, titleInput } = await openAddDialog(user);
+    await user.type(titleInput, 'Nieudany zapis{Enter}');
+
+    const alert = await within(dialog).findByRole('alert');
+    expect(alert.textContent).toContain('Nie udało się zapisać pomysłu. Spróbuj ponownie.');
+    expect(dialog.open).toBe(true);
+    expect(titleInput.value).toBe('Nieudany zapis');
   });
 });

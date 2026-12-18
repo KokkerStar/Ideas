@@ -55,13 +55,13 @@ describe('filterIdeas & matchesFilter', () => {
     createdAt: 1000,
   });
 
-  it('T06-D1: DEFAULT_IDEA_FILTER hides archived, keeps new and used in input order, and does not mutate input', () => {
+  it('T06-D1: DEFAULT_IDEA_FILTER keeps only new ideas in input order and does not mutate input', () => {
     const input = [newIdea, archivedIdea, usedIdea];
     const snapshot = structuredClone(input);
 
     const result = filterIdeas(input, DEFAULT_IDEA_FILTER);
 
-    expect(result).toEqual([newIdea, usedIdea]);
+    expect(result).toEqual([newIdea]);
     expect(input).toEqual(snapshot);
   });
 
@@ -114,10 +114,10 @@ describe('filterIdeas & matchesFilter', () => {
     expect(filterIdeas(input, { status: 'active', tag: 'web', query: 'apka' })).toEqual([newIdea]);
     expect(filterIdeas(input, { status: 'archived', tag: 'web', query: 'apka' })).toEqual([]);
 
-    expect(isDefaultFilter({ status: 'active', tag: null, query: '  ' })).toBe(true);
-    expect(isDefaultFilter({ status: 'new', tag: null, query: '' })).toBe(false);
-    expect(isDefaultFilter({ status: 'active', tag: 'web', query: '' })).toBe(false);
-    expect(isDefaultFilter({ status: 'active', tag: null, query: 'a' })).toBe(false);
+    expect(isDefaultFilter({ status: 'new', tag: null, query: '  ' })).toBe(true);
+    expect(isDefaultFilter({ status: 'active', tag: null, query: '' })).toBe(false);
+    expect(isDefaultFilter({ status: 'new', tag: 'web', query: '' })).toBe(false);
+    expect(isDefaultFilter({ status: 'new', tag: null, query: 'a' })).toBe(false);
   });
 });
 

@@ -1,13 +1,6 @@
 import { type ChangeEvent, type RefObject, useEffect, useId, useRef } from 'react';
+import { DEFAULT_IDEA_FILTER, isDefaultFilter, type IdeaFilter } from '../domain';
 import {
-  DEFAULT_IDEA_FILTER,
-  STATUS_FILTERS,
-  isDefaultFilter,
-  type IdeaFilter,
-  type StatusFilter,
-} from '../domain';
-import {
-  STATUS_FILTER_LABELS,
   UI_MESSAGES,
   activeTagFilterText,
   pickedIdeaAnnouncement,
@@ -35,7 +28,6 @@ export function FilterBar({
   searchInputRef,
 }: FilterBarProps) {
   const searchId = useId();
-  const statusId = useId();
   const removeTagButtonRef = useRef<HTMLButtonElement>(null);
   const prevTagRef = useRef<string | null>(filter.tag);
 
@@ -50,10 +42,6 @@ export function FilterBar({
 
   function handleQueryChange(event: ChangeEvent<HTMLInputElement>) {
     onFilterChange({ ...filter, query: event.target.value });
-  }
-
-  function handleStatusChange(event: ChangeEvent<HTMLSelectElement>) {
-    onFilterChange({ ...filter, status: event.target.value as StatusFilter });
   }
 
   function handleRemoveTag() {
@@ -83,25 +71,6 @@ export function FilterBar({
             value={filter.query}
             onChange={handleQueryChange}
           />
-        </div>
-
-        <div className="filter-bar__field filter-bar__status">
-          <label className="field-label" htmlFor={statusId}>
-            {UI_MESSAGES.statusFilterLabel}
-          </label>
-          <select
-            id={statusId}
-            name="statusFilter"
-            className="field-control filter-bar__select"
-            value={filter.status}
-            onChange={handleStatusChange}
-          >
-            {STATUS_FILTERS.map((status) => (
-              <option key={status} value={status}>
-                {STATUS_FILTER_LABELS[status]}
-              </option>
-            ))}
-          </select>
         </div>
 
         <button
