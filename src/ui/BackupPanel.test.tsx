@@ -57,6 +57,12 @@ function makeBackupFile(content: string, name = 'kopia.json'): File {
   return new File([content], name, { type: 'application/json' });
 }
 
+async function openSettingsDialog(user: ReturnType<typeof userEvent.setup>) {
+  const settingsButton = await screen.findByRole('button', { name: 'Ustawienia' });
+  await user.click(settingsButton);
+  return screen.getByRole('dialog', { name: 'Ustawienia' });
+}
+
 describe('BackupPanel', () => {
   let originalCreateObjectURL: typeof URL.createObjectURL;
   let originalRevokeObjectURL: typeof URL.revokeObjectURL;
@@ -80,9 +86,14 @@ describe('BackupPanel', () => {
   });
 
   it('T07-U1: shows Backup section on empty board with Export disabled and Import enabled', async () => {
+    const user = userEvent.setup();
     renderApp(createInMemoryIdeaRepository([]));
 
-    const section = await screen.findByRole('region', { name: 'Kopia zapasowa' });
+    const dialog = await openSettingsDialog(user);
+    const section = within(dialog).getByRole('region', { name: 'Kopia zapasowa' });
+    expect(
+      within(section).getByRole('heading', { level: 3, name: 'Kopia zapasowa' }),
+    ).toBeDefined();
     const exportButton = within(section).getByRole('button', {
       name: 'Eksportuj kopię',
     }) as HTMLButtonElement;
@@ -117,7 +128,8 @@ describe('BackupPanel', () => {
       clickedHref = this.href;
     });
 
-    const exportButton = await screen.findByRole('button', { name: 'Eksportuj kopię' });
+    const dialog = await openSettingsDialog(user);
+    const exportButton = within(dialog).getByRole('button', { name: 'Eksportuj kopię' });
     await user.click(exportButton);
 
     await waitFor(() => {
@@ -146,7 +158,7 @@ describe('BackupPanel', () => {
     const repo = createInMemoryIdeaRepository([existing]);
     const { container } = renderApp(repo);
 
-    await screen.findByRole('region', { name: 'Kopia zapasowa' });
+    const dialog = await openSettingsDialog(user);
 
     const incoming = createBackup(
       [
@@ -159,7 +171,7 @@ describe('BackupPanel', () => {
 
     await user.upload(getFileInput(container), file);
 
-    const section = screen.getByRole('region', { name: 'Kopia zapasowa' });
+    const section = within(dialog).getByRole('region', { name: 'Kopia zapasowa' });
     expect(
       await within(section).findByText(
         'Plik zawiera pomysły: 2. Nowe: 1 · Zaktualizowane: 1 · Bez zmian: 0. Import niczego nie usuwa.',
@@ -188,12 +200,12 @@ describe('BackupPanel', () => {
     const repo = createInMemoryIdeaRepository([existing]);
     const { container } = renderApp(repo);
 
-    await screen.findByRole('region', { name: 'Kopia zapasowa' });
+    const dialog = await openSettingsDialog(user);
 
     const incoming = createBackup([makeIdea({ id: 'b', title: 'Nowy' })], 500);
     await user.upload(getFileInput(container), makeBackupFile(serializeBackup(incoming)));
 
-    const section = screen.getByRole('region', { name: 'Kopia zapasowa' });
+    const section = within(dialog).getByRole('region', { name: 'Kopia zapasowa' });
     const cancelButton = await within(section).findByRole('button', { name: 'Anuluj' });
     await user.click(cancelButton);
 
@@ -210,7 +222,8 @@ describe('BackupPanel', () => {
     const repo = createInMemoryIdeaRepository([existing]);
     const { container } = renderApp(repo);
 
-    const section = await screen.findByRole('region', { name: 'Kopia zapasowa' });
+    const dialog = await openSettingsDialog(user);
+    const section = within(dialog).getByRole('region', { name: 'Kopia zapasowa' });
 
     await user.upload(getFileInput(container), makeBackupFile('nie json'));
     expect((await within(section).findByRole('alert')).textContent).toBe(
@@ -246,7 +259,8 @@ describe('BackupPanel', () => {
     const repo = createInMemoryIdeaRepository([existing]);
     const { container } = renderApp(repo);
 
-    const section = await screen.findByRole('region', { name: 'Kopia zapasowa' });
+    const dialog = await openSettingsDialog(user);
+    const section = within(dialog).getByRole('region', { name: 'Kopia zapasowa' });
 
     const identical = createBackup([existing], 500);
     await user.upload(getFileInput(container), makeBackupFile(serializeBackup(identical)));
@@ -278,7 +292,8 @@ describe('BackupPanel', () => {
     const repo = createInMemoryIdeaRepository([]);
     const { container } = renderApp(repo);
 
-    const section = await screen.findByRole('region', { name: 'Kopia zapasowa' });
+    const dialog = await openSettingsDialog(user);
+    const section = within(dialog).getByRole('region', { name: 'Kopia zapasowa' });
 
     const file = makeBackupFile(
       serializeBackup(createBackup([makeIdea({ id: 'b', title: 'Nowy' })], 500)),
@@ -302,7 +317,8 @@ describe('BackupPanel', () => {
     };
     const { container } = renderApp(repo);
 
-    const section = await screen.findByRole('region', { name: 'Kopia zapasowa' });
+    const dialog = await openSettingsDialog(user);
+    const section = within(dialog).getByRole('region', { name: 'Kopia zapasowa' });
     const file = makeBackupFile(
       serializeBackup(createBackup([makeIdea({ id: 'b', title: 'Nie wejdzie' })], 500)),
     );
@@ -329,7 +345,8 @@ describe('BackupPanel', () => {
     const service: IdeaService = { ...baseService, previewImport: previewSpy };
     const { container } = renderAppWithService(service);
 
-    const section = await screen.findByRole('region', { name: 'Kopia zapasowa' });
+    const dialog = await openSettingsDialog(user);
+    const section = within(dialog).getByRole('region', { name: 'Kopia zapasowa' });
 
     const bigFile = makeBackupFile('{}', 'duzy.json');
     Object.defineProperty(bigFile, 'size', { value: 5_000_001 });
@@ -350,6 +367,7 @@ describe('BackupPanel', () => {
     renderApp(repo);
 
     await screen.findByRole('alert');
+    expect(screen.queryByRole('button', { name: 'Ustawienia' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Kopia zapasowa' })).toBeNull();
   });
 
@@ -367,7 +385,8 @@ describe('BackupPanel', () => {
     };
     renderAppWithService(service);
 
-    const section = await screen.findByRole('region', { name: 'Kopia zapasowa' });
+    const dialog = await openSettingsDialog(user);
+    const section = within(dialog).getByRole('region', { name: 'Kopia zapasowa' });
     await user.click(within(section).getByRole('button', { name: 'Eksportuj kopię' }));
 
     expect((await within(section).findByRole('alert')).textContent).toBe(

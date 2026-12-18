@@ -154,6 +154,37 @@ textarea:focus-visible {
   border-color: var(--text-primary);
 }
 
+.app-header__settings {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.5rem;
+  background-color: var(--surface-control);
+  color: var(--text-primary);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.app-header__settings:hover {
+  background-color: #ffffff;
+  border-color: var(--text-primary);
+}
+
+.app-header__settings-icon {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: 0 0 auto;
+}
+
 .app-status {
   margin: 0 0 1rem;
   padding: 0.625rem 0.9rem;
@@ -1103,19 +1134,30 @@ textarea:focus-visible {
   cursor: progress;
 }
 
-/* Backup section */
+/* Settings, Backup, and Copy sections */
 
-.backup-panel {
+.settings-panel {
   display: flex;
   flex-direction: column;
-  gap: 0.875rem;
-  max-width: 46rem;
-  margin-top: clamp(2.25rem, 4.5vw, 3.25rem);
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.settings-panel > section + section {
   padding-top: 1.5rem;
   border-top: 1px solid var(--line-subtle);
 }
 
-.backup-panel__title {
+.backup-panel,
+.copy-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  min-width: 0;
+}
+
+.backup-panel__title,
+.copy-panel__title {
   margin: 0;
   font-family: var(--font-serif);
   font-size: 1.125rem;
@@ -1126,7 +1168,8 @@ textarea:focus-visible {
   color: var(--text-primary);
 }
 
-.backup-panel__description {
+.backup-panel__description,
+.copy-panel__description {
   margin: 0;
   font-size: 0.9375rem;
   line-height: 1.5;
@@ -1134,14 +1177,16 @@ textarea:focus-visible {
 }
 
 .backup-panel__actions,
-.backup-panel__preview-actions {
+.backup-panel__preview-actions,
+.copy-panel__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
 }
 
-.backup-panel__button {
+.backup-panel__button,
+.copy-panel__button {
   appearance: none;
   border: 1px solid var(--line-strong);
   border-radius: 0.5rem;
@@ -1158,12 +1203,14 @@ textarea:focus-visible {
     border-color 140ms ease;
 }
 
-.backup-panel__button:hover:not(:disabled) {
+.backup-panel__button:hover:not(:disabled),
+.copy-panel__button:hover:not(:disabled) {
   background-color: #ffffff;
   border-color: var(--text-primary);
 }
 
-.backup-panel__button:disabled {
+.backup-panel__button:disabled,
+.copy-panel__button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -1211,7 +1258,8 @@ textarea:focus-visible {
   cursor: progress;
 }
 
-.backup-panel__status {
+.backup-panel__status,
+.copy-panel__status {
   margin: 0;
   padding: 0.75rem 1rem;
   border-left: 3px solid var(--accent);
@@ -1223,7 +1271,8 @@ textarea:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-.backup-panel__alert {
+.backup-panel__alert,
+.copy-panel__alert {
   margin: 0;
   padding: 0.75rem 1rem;
   border-left: 3px solid var(--error);
@@ -1232,6 +1281,29 @@ textarea:focus-visible {
   color: var(--error);
   font-size: 0.9375rem;
   font-weight: 500;
+}
+
+.copy-panel__fallback {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.copy-panel__fallback-text {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 9rem;
+  max-height: 18rem;
+  resize: vertical;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.45;
 }
 
 /* Dialogs and History panel */
@@ -1383,6 +1455,7 @@ body:has(dialog.app-dialog[open]) {
 @media (prefers-reduced-motion: reduce) {
   .app-header__add,
   .app-header__history,
+  .app-header__settings,
   .app-dialog__close,
   .quick-add__title-input,
   .quick-add__submit,
@@ -1401,7 +1474,8 @@ body:has(dialog.app-dialog[open]) {
   .card__confirm-cancel,
   .card__confirm-delete,
   .backup-panel__button,
-  .backup-panel__confirm {
+  .backup-panel__confirm,
+  .copy-panel__button {
     transition: none;
   }
 }

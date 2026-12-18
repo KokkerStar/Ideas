@@ -49,6 +49,16 @@ export const UI_MESSAGES = {
   backupFileTooLarge: 'Plik jest za duży (maks. 5 MB).',
   backupImportError: 'Nie udało się zaimportować kopii. Spróbuj ponownie.',
   backupExportError: 'Nie udało się przygotować kopii. Spróbuj ponownie.',
+  settingsButton: 'Ustawienia',
+  settingsDialogTitle: 'Ustawienia',
+  copyHeading: 'Kopiuj dane',
+  copyDescription:
+    'Wszystkie pomysły (także z Historii) do wklejenia w notatkach, mailu albo innym urządzeniu.',
+  copyJsonButton: 'Kopiuj jako JSON',
+  copyMarkdownButton: 'Kopiuj jako Markdown',
+  copyFallbackAlert:
+    'Nie udało się skopiować do schowka. Zaznaczyliśmy tekst poniżej — skopiuj go ręcznie (Ctrl+C albo „Kopiuj” w menu).',
+  copyFallbackLabel: 'Tekst do skopiowania',
 } as const;
 
 export const IDEA_COLOR_LABELS: Record<IdeaColor, string> = {
@@ -144,4 +154,21 @@ export function ideaErrorMessage(error: IdeaError): string {
   return error.code === 'tooMany'
     ? 'Możesz dodać najwyżej 10 tagów.'
     : 'Tag może mieć najwyżej 30 znaków.';
+}
+
+function pluralizeIdea(count: number): string {
+  if (count === 1) {
+    return 'pomysł';
+  }
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+    return 'pomysły';
+  }
+  return 'pomysłów';
+}
+
+export function copySuccessMessage(count: number, format: 'json' | 'markdown'): string {
+  const formatLabel = format === 'json' ? 'JSON' : 'Markdown';
+  return `Skopiowano ${count} ${pluralizeIdea(count)} jako ${formatLabel}.`;
 }
