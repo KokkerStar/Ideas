@@ -2,6 +2,7 @@ import {
   type FocusEvent,
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -16,25 +17,49 @@ import {
   type IdeaFilter,
 } from '../domain';
 import { BackupPanel } from './BackupPanel';
+import { Dialog } from './Dialog';
 import { FilterBar } from './FilterBar';
+import { HistoryPanel } from './HistoryPanel';
 import { IdeaCard } from './IdeaCard';
 import { QuickAdd } from './QuickAdd';
-import { UI_MESSAGES } from './messages';
+import { UI_MESSAGES, historyButtonLabel } from './messages';
 import { useIdeas } from './useIdeas';
 import './App.css';
 
 const EMPTY_IDEAS: Idea[] = [];
 
+type OpenPanel = 'add' | 'history' | null;
+
 export default function App({ ideaService }: { ideaService: IdeaService }) {
   const ideasState = useIdeas(ideaService);
   const [filter, setFilter] = useState<IdeaFilter>(DEFAULT_IDEA_FILTER);
   const [picked, setPicked] = useState<{ id: string; seq: number } | null>(null);
+  const [openPanel, setOpenPanel] = useState<OpenPanel>(null);
+  const [addedStatusVisible, setAddedStatusVisible] = useState(false);
+
   const boardSectionRef = useRef<HTMLElement>(null);
   const boardHadFocusRef = useRef(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const pickedArticleRef = useRef<HTMLElement>(null);
+  const historyHeadingRef = useRef<HTMLHeadingElement>(null);
+
+  const addDialogTitleId = useId();
+  const historyDialogTitleId = useId();
 
   const ideas = ideasState.state === 'ready' ? ideasState.ideas : EMPTY_IDEAS;
+  const { newIdeasCount, historyCount } = useMemo(() => {
+    let nextNew = 0;
+    let nextHistory = 0;
+    for (const idea of ideas) {
+      if (idea.status === 'new') {
+        nextNew += 1;
+      } else {
+        nextHistory += 1;
+      }
+    }
+    return { newIdeasCount: nextNew, historyCount: nextHistory };
+  }, [ideas]);
+
   const visibleIdeas = useMemo(() => filterIdeas(ideas, filter), [ideas, filter]);
   const pickedIdea =
     picked !== null ? (visibleIdeas.find((idea) => idea.id === picked.id) ?? null) : null;
@@ -49,10 +74,15 @@ export default function App({ ideaService }: { ideaService: IdeaService }) {
 
   useLayoutEffect(() => {
     const section = boardSectionRef.current;
-    if (boardHadFocusRef.current && section !== null && !section.contains(document.activeElement)) {
+    if (
+      openPanel === null &&
+      boardHadFocusRef.current &&
+      section !== null &&
+      !section.contains(document.activeElement)
+    ) {
       section.focus();
     }
-  }, [visibleIdeas]);
+  }, [visibleIdeas, openPanel]);
 
   const handleBoardFocus = useCallback(() => {
     boardHadFocusRef.current = true;
@@ -63,6 +93,30 @@ export default function App({ ideaService }: { ideaService: IdeaService }) {
     if (nextTarget !== null && !event.currentTarget.contains(nextTarget)) {
       boardHadFocusRef.current = false;
     }
+  }, []);
+
+  const handleOpenAdd = useCallback(() => {
+    boardHadFocusRef.current = false;
+    setAddedStatusVisible(false);
+    setOpenPanel('add');
+  }, []);
+
+  const handleOpenHistory = useCallback(() => {
+    boardHadFocusRef.current = false;
+    setOpenPanel('history');
+  }, []);
+
+  const handleClosePanel = useCallback(() => {
+    setOpenPanel(null);
+  }, []);
+
+  const handleIdeaAdded = useCallback(() => {
+    setOpenPanel(null);
+    setAddedStatusVisible(true);
+  }, []);
+
+  const handleFocusHistoryHeading = useCallback(() => {
+    historyHeadingRef.current?.focus();
   }, []);
 
   const handleIdeaDeleted = useCallback(() => {
@@ -101,6 +155,27 @@ export default function App({ ideaService }: { ideaService: IdeaService }) {
         <h1 className="app-title" translate="no">
           {UI_MESSAGES.appTitle}
         </h1>
+        {ideasState.state === 'ready' ? (
+          <div className="app-header__actions">
+            <button
+              type="button"
+              className="app-header__add"
+              aria-haspopup="dialog"
+              aria-label={UI_MESSAGES.addButton}
+              onClick={handleOpenAdd}
+            >
+              {UI_MESSAGES.addHeaderButton}
+            </button>
+            <button
+              type="button"
+              className="app-header__history"
+              aria-haspopup="dialog"
+              onClick={handleOpenHistory}
+            >
+              {historyButtonLabel(historyCount)}
+            </button>
+          </div>
+        ) : null}
       </header>
 
       {ideasState.state === 'loading' ? (
@@ -113,13 +188,17 @@ export default function App({ ideaService }: { ideaService: IdeaService }) {
         </div>
       ) : (
         <>
-          <QuickAdd ideaService={ideaService} />
-          {ideas.length > 0 ? (
+          {addedStatusVisible ? (
+            <p className="app-status" role="status">
+              {UI_MESSAGES.ideaAddedStatus}
+            </p>
+          ) : null}
+          {newIdeasCount > 0 ? (
             <FilterBar
               filter={filter}
               onFilterChange={handleFilterChange}
               visibleCount={visibleIdeas.length}
-              totalCount={ideas.length}
+              totalCount={newIdeasCount}
               onPick={handlePick}
               pickedTitle={pickedIdea?.title ?? null}
               searchInputRef={searchInputRef}
@@ -135,6 +214,8 @@ export default function App({ ideaService }: { ideaService: IdeaService }) {
           >
             {ideas.length === 0 ? (
               <p className="board-empty">{UI_MESSAGES.emptyBoard}</p>
+            ) : newIdeasCount === 0 ? (
+              <p className="board-empty">{UI_MESSAGES.emptyNewBoard}</p>
             ) : visibleIdeas.length === 0 ? (
               <div className="board-empty board-empty--filtered">
                 <p className="board-empty__text">{UI_MESSAGES.noFilterResults}</p>
@@ -163,6 +244,35 @@ export default function App({ ideaService }: { ideaService: IdeaService }) {
             )}
           </section>
           <BackupPanel ideaService={ideaService} ideaCount={ideas.length} />
+
+          <Dialog
+            open={openPanel === 'add'}
+            onClose={handleClosePanel}
+            labelledBy={addDialogTitleId}
+            title={UI_MESSAGES.addDialogTitle}
+            initialFocus='input[name="title"]'
+          >
+            <QuickAdd
+              ideaService={ideaService}
+              onAdded={handleIdeaAdded}
+              onCancel={handleClosePanel}
+            />
+          </Dialog>
+
+          <Dialog
+            open={openPanel === 'history'}
+            onClose={handleClosePanel}
+            labelledBy={historyDialogTitleId}
+            title={UI_MESSAGES.historyDialogTitle}
+            titleRef={historyHeadingRef}
+            initialFocus=".app-dialog__close"
+          >
+            <HistoryPanel
+              ideas={ideas}
+              ideaService={ideaService}
+              onFocusHeading={handleFocusHistoryHeading}
+            />
+          </Dialog>
         </>
       )}
     </main>

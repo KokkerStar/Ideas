@@ -10,7 +10,7 @@ export type IdeaFilter = {
 };
 
 export const DEFAULT_IDEA_FILTER: IdeaFilter = {
-  status: 'active',
+  status: 'new',
   tag: null,
   query: '',
 };
@@ -74,7 +74,7 @@ export function filterIdeas(ideas: readonly Idea[], filter: IdeaFilter): Idea[] 
 }
 
 export function isDefaultFilter(filter: IdeaFilter): boolean {
-  return filter.status === 'active' && filter.tag === null && filter.query.trim() === '';
+  return filter.status === 'new' && filter.tag === null && filter.query.trim() === '';
 }
 
 export function pickRandomIdea(

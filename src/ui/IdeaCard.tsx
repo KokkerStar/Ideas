@@ -24,8 +24,8 @@ type IdeaCardProps = {
   idea: Idea;
   ideaService: IdeaService;
   onDeleted: () => void;
-  onTagSelect: (tag: string) => void;
-  picked: boolean;
+  onTagSelect?: (tag: string) => void;
+  picked?: boolean;
   articleRef?: Ref<HTMLElement>;
 };
 
@@ -34,7 +34,7 @@ export function IdeaCard({
   ideaService,
   onDeleted,
   onTagSelect,
-  picked,
+  picked = false,
   articleRef,
 }: IdeaCardProps) {
   const [mode, setMode] = useState<CardMode>('view');
@@ -266,14 +266,18 @@ export function IdeaCard({
         <ul className="card__tags">
           {idea.tags.map((tag) => (
             <li key={tag} className="card__tag">
-              <button
-                type="button"
-                className="card__tag-button"
-                aria-label={filterTagLabel(tag)}
-                onClick={() => onTagSelect(tag)}
-              >
-                #{tag}
-              </button>
+              {onTagSelect !== undefined ? (
+                <button
+                  type="button"
+                  className="card__tag-button"
+                  aria-label={filterTagLabel(tag)}
+                  onClick={() => onTagSelect(tag)}
+                >
+                  #{tag}
+                </button>
+              ) : (
+                <span className="card__tag-text">#{tag}</span>
+              )}
             </li>
           ))}
         </ul>

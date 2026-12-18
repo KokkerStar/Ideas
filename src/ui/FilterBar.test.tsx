@@ -73,32 +73,39 @@ function cardTitles(): string[] {
 }
 
 describe('FilterBar & board filtering', () => {
-  it('T06-U1: shows only active ideas on start, displays counter, and hides reset button', async () => {
+  it('T06-U1: shows only new ideas on start, displays counter, and hides reset button', async () => {
     renderApp();
 
     await screen.findByRole('search', { name: 'Filtry pomysłów' });
 
-    expect(cardTitles()).toEqual(['Apka', 'Żółw']);
-    expect(screen.getByRole('status').textContent).toBe('Widoczne pomysły: 2 z 3');
+    expect(cardTitles()).toEqual(['Apka']);
+    expect(screen.getByRole('status').textContent).toBe('Widoczne pomysły: 1 z 1');
     expect(screen.queryByRole('button', { name: 'Wyczyść filtry' })).toBeNull();
+    expect(screen.queryByLabelText('Pokaż')).toBeNull();
   });
 
-  it('T06-U2: filters by status Archived and All using the status select', async () => {
+  it('T06-U2: shows used and archived ideas in History dialog', async () => {
     const user = userEvent.setup();
     renderApp();
 
-    const statusSelect = (await screen.findByLabelText('Pokaż')) as HTMLSelectElement;
+    await user.click(await screen.findByRole('button', { name: 'Historia (2)' }));
 
-    await user.selectOptions(statusSelect, 'archived');
-    expect(cardTitles()).toEqual(['Stary']);
+    const dialog = screen.getByRole('dialog', { name: 'Historia' });
+    const usedSection = within(dialog).getByRole('region', { name: 'Wykorzystane (1)' });
+    const archivedSection = within(dialog).getByRole('region', { name: 'Archiwum (1)' });
 
-    await user.selectOptions(statusSelect, 'all');
-    expect(cardTitles()).toEqual(['Apka', 'Żółw', 'Stary']);
+    expect(within(usedSection).getByRole('heading', { level: 2, name: 'Żółw' })).toBeDefined();
+    expect(within(archivedSection).getByRole('heading', { level: 2, name: 'Stary' })).toBeDefined();
   });
 
   it('T06-U3: searches case- and diacritic-insensitively and restores list when cleared', async () => {
     const user = userEvent.setup();
-    renderApp();
+    renderApp(
+      createInMemoryIdeaRepository([
+        makeIdea({ id: 'apka', title: 'Apka', status: 'new', createdAt: 2 }),
+        makeIdea({ id: 'zolw', title: 'Żółw', status: 'new', createdAt: 1 }),
+      ]),
+    );
 
     const searchInput = (await screen.findByLabelText('Szukaj')) as HTMLInputElement;
 
@@ -109,9 +116,14 @@ describe('FilterBar & board filtering', () => {
     expect(cardTitles()).toEqual(['Apka', 'Żółw']);
   });
 
-  it('T06-U4: clicking card tag filters active cards, focuses remove-tag button, and removing returns focus to Search', async () => {
+  it('T06-U4: clicking card tag filters new cards, focuses remove-tag button, and removing returns focus to Search', async () => {
     const user = userEvent.setup();
-    renderApp();
+    renderApp(
+      createInMemoryIdeaRepository([
+        makeIdea({ id: 'apka', title: 'Apka', status: 'new', tags: ['web', 'pwa'], createdAt: 2 }),
+        makeIdea({ id: 'zolw', title: 'Żółw', status: 'new', tags: ['zoo'], createdAt: 1 }),
+      ]),
+    );
 
     const tagButton = await screen.findByRole('button', { name: 'Filtruj po tagu: web' });
     await user.click(tagButton);
@@ -134,9 +146,7 @@ describe('FilterBar & board filtering', () => {
     renderApp();
 
     const searchInput = (await screen.findByLabelText('Szukaj')) as HTMLInputElement;
-    const statusSelect = screen.getByLabelText('Pokaż') as HTMLSelectElement;
 
-    await user.selectOptions(statusSelect, 'new');
     await user.type(searchInput, 'xyz');
 
     const boardSection = screen.getByRole('region', { name: 'Pomysły' });
@@ -145,8 +155,7 @@ describe('FilterBar & board filtering', () => {
     await user.click(within(boardSection).getByRole('button', { name: 'Wyczyść filtry' }));
 
     expect(searchInput.value).toBe('');
-    expect(statusSelect.value).toBe('active');
-    expect(cardTitles()).toEqual(['Apka', 'Żółw']);
+    expect(cardTitles()).toEqual(['Apka']);
     expect(document.activeElement).toBe(searchInput);
   });
 
@@ -154,7 +163,7 @@ describe('FilterBar & board filtering', () => {
     renderApp(createInMemoryIdeaRepository([]));
 
     expect(
-      await screen.findByText('Tablica jest pusta. Zapisz pierwszy pomysł w polu powyżej.'),
+      await screen.findByText('Tablica jest pusta. Kliknij „Dodaj”, żeby zapisać pierwszy pomysł.'),
     ).toBeDefined();
     expect(screen.queryByRole('search', { name: 'Filtry pomysłów' })).toBeNull();
   });
@@ -189,7 +198,12 @@ describe('FilterBar & board filtering', () => {
 
   it('T06-U8: never repeats the previous card across three consecutive picks with two visible cards', async () => {
     const user = userEvent.setup();
-    renderApp();
+    renderApp(
+      createInMemoryIdeaRepository([
+        makeIdea({ id: 'apka', title: 'Apka', status: 'new', createdAt: 2 }),
+        makeIdea({ id: 'zolw', title: 'Żółw', status: 'new', createdAt: 1 }),
+      ]),
+    );
 
     const pickButton = await screen.findByRole('button', { name: 'Losuj pomysł' });
     const pickedTitles: string[] = [];
@@ -231,7 +245,13 @@ describe('FilterBar & board filtering', () => {
 
   it('T06-U9: archiving active card removes it from board, restores focus to board section, and updates counter', async () => {
     const user = userEvent.setup();
-    renderApp();
+    renderApp(
+      createInMemoryIdeaRepository([
+        makeIdea({ id: 'apka', title: 'Apka', status: 'new', createdAt: 3 }),
+        makeIdea({ id: 'zolw', title: 'Żółw', status: 'new', createdAt: 2 }),
+        makeIdea({ id: 'stary', title: 'Stary', status: 'archived', createdAt: 1 }),
+      ]),
+    );
 
     const statusSelect = (await screen.findByLabelText('Status: Apka')) as HTMLSelectElement;
     await user.selectOptions(statusSelect, 'archived');
@@ -242,7 +262,8 @@ describe('FilterBar & board filtering', () => {
 
     const boardSection = screen.getByRole('region', { name: 'Pomysły' });
     expect(document.activeElement).toBe(boardSection);
-    expect(screen.getByRole('status').textContent).toBe('Widoczne pomysły: 1 z 3');
+    expect(screen.getByRole('status').textContent).toBe('Widoczne pomysły: 1 z 1');
+    expect(screen.getByRole('button', { name: 'Historia (2)' })).toBeDefined();
   });
 
   it('T06-RF: archiving a picked card clears picked announcement and moves focus to board section', async () => {

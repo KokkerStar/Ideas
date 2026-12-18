@@ -1,10 +1,4 @@
-import {
-  type BackupError,
-  type IdeaColor,
-  type IdeaError,
-  type IdeaStatus,
-  type StatusFilter,
-} from '../domain';
+import { type BackupError, type IdeaColor, type IdeaError, type IdeaStatus } from '../domain';
 import { type ImportCounts } from '../app';
 
 export const UI_MESSAGES = {
@@ -12,7 +6,11 @@ export const UI_MESSAGES = {
   boardLabel: 'Pomysły',
   titleLabel: 'Co ci wpadło do głowy?',
   editTitleLabel: 'Tytuł',
+  addHeaderButton: 'Dodaj',
   addButton: 'Dodaj pomysł',
+  addDialogTitle: 'Nowy pomysł',
+  historyDialogTitle: 'Historia',
+  ideaAddedStatus: 'Dodano pomysł.',
   detailsToggle: 'Dodaj szczegóły',
   descriptionLabel: 'Opis',
   tagsLabel: 'Tagi',
@@ -25,11 +23,13 @@ export const UI_MESSAGES = {
   closeButton: 'Zamknij',
   deleteConfirmPrompt: 'Usunąć ten pomysł? Tej operacji nie można cofnąć.',
   deleteConfirmButton: 'Usuń na stałe',
-  emptyBoard: 'Tablica jest pusta. Zapisz pierwszy pomysł w polu powyżej.',
+  emptyBoard: 'Tablica jest pusta. Kliknij „Dodaj”, żeby zapisać pierwszy pomysł.',
+  emptyNewBoard: 'Brak nowych pomysłów. Dodaj pomysł albo zajrzyj do Historii.',
+  historyEmpty: 'Historia jest pusta. Tu trafiają pomysły wykorzystane i zarchiwizowane.',
+  historySectionEmpty: 'Brak pomysłów.',
   noFilterResults: 'Żaden pomysł nie pasuje do filtrów.',
   filterRegionLabel: 'Filtry pomysłów',
   searchLabel: 'Szukaj',
-  statusFilterLabel: 'Pokaż',
   clearFiltersButton: 'Wyczyść filtry',
   pickRandomButton: 'Losuj pomysł',
   loading: 'Wczytywanie pomysłów…',
@@ -68,14 +68,6 @@ export const IDEA_STATUS_LABELS: Record<IdeaStatus, string> = {
   archived: 'Archiwum',
 };
 
-export const STATUS_FILTER_LABELS: Record<StatusFilter, string> = {
-  active: 'Aktywne',
-  new: 'Nowe',
-  used: 'Wykorzystane',
-  archived: 'Archiwum',
-  all: 'Wszystkie',
-};
-
 export function editIdeaLabel(title: string): string {
   return `Edytuj: ${title}`;
 }
@@ -102,6 +94,18 @@ export function removeTagFilterLabel(tag: string): string {
 
 export function visibleIdeasCount(visible: number, total: number): string {
   return `Widoczne pomysły: ${visible} z ${total}`;
+}
+
+export function historyButtonLabel(count: number): string {
+  return `Historia (${count})`;
+}
+
+export function historyUsedHeading(count: number): string {
+  return `Wykorzystane (${count})`;
+}
+
+export function historyArchivedHeading(count: number): string {
+  return `Archiwum (${count})`;
 }
 
 export function pickedIdeaAnnouncement(title: string): string {
