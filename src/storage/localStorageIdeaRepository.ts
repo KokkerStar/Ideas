@@ -103,3 +103,28 @@ export function createLocalStorageIdeaRepository(storage: Storage): IdeaReposito
     },
   };
 }
+
+/**
+ * Woła `onChange`, gdy inna karta przeglądarki zmieni pomysły w tym samym `storage`
+ * (zdarzenie `storage` z kluczem `IDEAS_STORAGE_KEY` albo `null` po `clear()`). Zwraca funkcję wypisania.
+ */
+export function subscribeToExternalIdeaChanges(
+  target: EventTarget,
+  storage: Storage,
+  onChange: () => void,
+): () => void {
+  const handleStorage = (event: Event) => {
+    const storageEvent = event as StorageEvent;
+    if (storageEvent.storageArea !== storage) {
+      return;
+    }
+    if (storageEvent.key === IDEAS_STORAGE_KEY || storageEvent.key === null) {
+      onChange();
+    }
+  };
+
+  target.addEventListener('storage', handleStorage);
+  return () => {
+    target.removeEventListener('storage', handleStorage);
+  };
+}

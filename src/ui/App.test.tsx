@@ -303,4 +303,35 @@ describe('App', () => {
     expect(dialog.open).toBe(true);
     expect(titleInput.value).toBe('Nieudany zapis');
   });
+
+  it('T12-U1: reloads the board when ideas change outside this tab (refresh)', async () => {
+    const repo = createInMemoryIdeaRepository();
+    const { ideaService } = renderApp(repo);
+    const boardSection = await screen.findByRole('region', { name: 'Pomysły' });
+    expect(within(boardSection).queryAllByRole('article')).toHaveLength(0);
+
+    await repo.save(makeIdea({ id: 'other-tab', title: 'Z innej karty', createdAt: 50 }));
+    act(() => {
+      ideaService.refresh();
+    });
+
+    expect(
+      await within(boardSection).findByRole('heading', { level: 2, name: 'Z innej karty' }),
+    ).toBeDefined();
+  });
+
+  it('T12-U2: Cancel in Add dialog collapses the details section', async () => {
+    const user = userEvent.setup();
+    renderApp();
+
+    const { openButton, dialog } = await openAddDialog(user);
+    const toggle = within(dialog).getByRole('button', { name: 'Dodaj szczegóły' });
+    await user.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+
+    await user.click(within(dialog).getByRole('button', { name: 'Anuluj' }));
+    await user.click(openButton);
+
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
 });

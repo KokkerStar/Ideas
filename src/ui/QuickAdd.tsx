@@ -58,6 +58,7 @@ export function QuickAdd({ ideaService, onAdded, onCancel }: QuickAddProps) {
     setDescription('');
     setTagsText('');
     setColor(DEFAULT_IDEA_COLOR);
+    setDetailsOpen(false);
     setErrors([]);
     setSaveFailed(false);
   }

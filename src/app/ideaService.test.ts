@@ -376,4 +376,22 @@ describe('createIdeaService', () => {
     await expect(service.importBackup(backup)).rejects.toThrow('save-many-fail');
     expect(listener).not.toHaveBeenCalled();
   });
+
+  it('T12-S1: refresh() notifies listeners without writing to the repository', async () => {
+    const repo = createInMemoryIdeaRepository([makeIdea({ id: 'a', title: 'A' })]);
+    const saveSpy = vi.spyOn(repo, 'save');
+    const saveManySpy = vi.spyOn(repo, 'saveMany');
+    const service = createIdeaService({ repo, now: () => 5, newId: () => 'x' });
+    const listener = vi.fn();
+    const unsubscribe = service.subscribe(listener);
+
+    service.refresh();
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(saveSpy).not.toHaveBeenCalled();
+    expect(saveManySpy).not.toHaveBeenCalled();
+
+    unsubscribe();
+    service.refresh();
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
 });

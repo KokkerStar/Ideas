@@ -40,6 +40,8 @@ export type IdeaService = {
   previewImport(text: string): Promise<ImportPreview>;
   /** Ponownie liczy mergeIdeas względem aktualnej listy, saveMany(toSave); powiadamia tylko, gdy toSave niepuste. */
   importBackup(backup: IdeasBackup): Promise<ImportCounts>;
+  /** Powiadamia listenerów bez zapisu — dane zmieniły się poza tym serwisem (np. w innej karcie przeglądarki). */
+  refresh(): void;
   /** Listener wołany po każdym udanym zapisie; zwraca funkcję wypisania. */
   subscribe(listener: () => void): () => void;
 };
@@ -138,6 +140,10 @@ export function createIdeaService(deps: {
         notify();
       }
       return { added, updated, unchanged };
+    },
+
+    refresh() {
+      notify();
     },
 
     subscribe(listener) {
