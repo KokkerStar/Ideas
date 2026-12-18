@@ -94,6 +94,7 @@ type IdeasBackup = {    // plik eksportu/importu, nie zapisywany w storage
 | T07 | Eksport i import kopii JSON — z walidacją i scalaniem w domenie (`parseBackup`, `mergeIdeas`) | T04 |
 | T01b | CI na Windows + skrypt `npm run check` | T01 |
 | T08 | (po MVP) PWA + hosting GitHub Pages | T07 |
+| T09 | Przyciski „Dodaj” i „Historia” z oknami (`<dialog>`) zamiast stałych sekcji | T08 |
 
 Podział sprawdzony skillem `writing-plans` („Task Right-Sizing”): każde zadanie kończy się samodzielnie testowalnym efektem, a logika domeny trafia do zadania, które jej używa (filtr i losowanie w T06, format kopii w T07). T05–T07 zależą tylko od T04, więc ich kolejność można zmienić.
 
@@ -139,3 +140,4 @@ Nowe wiersze dostają status `propozycja`; zmiana na `zatwierdzone` tylko po sł
 | 2026-12-15 | D18. T07: `IdeaRepository.saveMany` (jeden zapis, wszystko albo nic) dla importu; walidacja całego pliku przed podglądem (jeden błędny rekord odrzuca plik); podgląd liczb i potwierdzenie w sekcji „Kopia zapasowa” pod tablicą (bez okien), widocznej także przy pustej tablicy; scalanie liczone ponownie przy potwierdzeniu; plik `ideas-kopia-RRRR-MM-DD.json` (data lokalna); limit pliku 5 MB | zatwierdzone |
 | 2026-12-15 | D19. T08: PWA bez zależności (ręczny `public/sw.js`: nawigacja najpierw z sieci, pliki `/assets/` z hashem najpierw z cache; manifest i ikony PNG w `public/`); względne ścieżki (`base: './'`); publikacja na GitHub Pages przez GitHub Actions przy każdym merge na `main` (`https://kokkerstar.github.io/Ideas/`); `navigator.storage.persist()` przy starcie; dane na stronie w sieci są osobne od lokalnej wersji, przenosi się je eksportem/importem (T07) | zatwierdzone |
 | 2026-12-15 | D20. Logo aplikacji: jasna, świecąca żarówka (półprzezroczysta bańka z poświatą, żarnik w kształcie pętli, złoty gwint) na ciepłym żółto-pomarańczowym gradiencie `#FFD35C` → `#F2A93B` (kierunek wskazany przez Dawida, własny rysunek); ten sam rysunek w `public/favicon.svg` i ikonach `public/icons/` (maskable i apple-touch bez zaokrągleń, z marginesem bezpieczeństwa) | zatwierdzone |
+| 2026-12-18 | D21. T09: główny ekran = tablica tylko nowych pomysłów (`new`); pomysły `used` i `archived` w oknie „Historia” z pełnymi akcjami kart; filtr „Pokaż” znika, domyślny filtr domeny `status: 'new'`; formularz dodawania w oknie „Dodaj”; okna to natywny `<dialog>` + `showModal()` jak w Learnter T20; edycja zostaje w karcie (D16) | propozycja |
