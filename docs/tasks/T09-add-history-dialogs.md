@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed
+approved (Dawid, 2026-12-18)
 
 ## Cel
 
