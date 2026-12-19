@@ -3,9 +3,14 @@ import { StrictMode } from 'react';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createIdeaService, type IdeaService } from '../app';
+import { createIdeaService, createSettingsService, type IdeaService } from '../app';
 import { createBackup, parseBackup, serializeBackup, type Idea } from '../domain';
-import { createInMemoryIdeaRepository, StorageReadError, type IdeaRepository } from '../storage';
+import {
+  createInMemoryIdeaRepository,
+  createInMemorySettingsRepository,
+  StorageReadError,
+  type IdeaRepository,
+} from '../storage';
 import App from './App';
 
 function makeIdea(overrides: Partial<Idea> & Pick<Idea, 'id' | 'title'>): Idea {
@@ -31,7 +36,10 @@ function renderApp(repo: IdeaRepository = createInMemoryIdeaRepository()) {
 
   const view = render(
     <StrictMode>
-      <App ideaService={ideaService} />
+      <App
+        ideaService={ideaService}
+        settingsService={createSettingsService({ repo: createInMemorySettingsRepository() })}
+      />
     </StrictMode>,
   );
 
@@ -41,7 +49,10 @@ function renderApp(repo: IdeaRepository = createInMemoryIdeaRepository()) {
 function renderAppWithService(ideaService: IdeaService) {
   return render(
     <StrictMode>
-      <App ideaService={ideaService} />
+      <App
+        ideaService={ideaService}
+        settingsService={createSettingsService({ repo: createInMemorySettingsRepository() })}
+      />
     </StrictMode>,
   );
 }

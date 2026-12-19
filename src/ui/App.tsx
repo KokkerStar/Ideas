@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { type IdeaService } from '../app';
+import { type IdeaService, type SettingsService } from '../app';
 import {
   DEFAULT_IDEA_FILTER,
   filterIdeas,
@@ -22,8 +22,10 @@ import { HistoryPanel } from './HistoryPanel';
 import { IdeaCard } from './IdeaCard';
 import { QuickAdd } from './QuickAdd';
 import { SettingsPanel } from './SettingsPanel';
+import { applyAppearance } from './appearance';
 import { UI_MESSAGES } from './messages';
 import { useIdeas } from './useIdeas';
+import { useSettings } from './useSettings';
 import './App.css';
 
 const EMPTY_IDEAS: Idea[] = [];
@@ -48,8 +50,14 @@ const SETTINGS_ICON = (
 
 type OpenPanel = 'add' | 'history' | 'settings' | null;
 
-export default function App({ ideaService }: { ideaService: IdeaService }) {
+type AppProps = {
+  ideaService: IdeaService;
+  settingsService: SettingsService;
+};
+
+export default function App({ ideaService, settingsService }: AppProps) {
   const ideasState = useIdeas(ideaService);
+  const settings = useSettings(settingsService);
   const [filter, setFilter] = useState<IdeaFilter>(DEFAULT_IDEA_FILTER);
   const [picked, setPicked] = useState<{ id: string; seq: number } | null>(null);
   const [openPanel, setOpenPanel] = useState<OpenPanel>(null);
@@ -76,6 +84,10 @@ export default function App({ ideaService }: { ideaService: IdeaService }) {
     picked !== null ? (visibleIdeas.find((idea) => idea.id === picked.id) ?? null) : null;
   const activePickedId = pickedIdea?.id ?? null;
   const pickedSeq = picked?.seq ?? 0;
+
+  useLayoutEffect(() => {
+    applyAppearance(settings, document.documentElement);
+  }, [settings]);
 
   useEffect(() => {
     if (pickedSeq > 0) {
@@ -306,7 +318,11 @@ export default function App({ ideaService }: { ideaService: IdeaService }) {
             title={UI_MESSAGES.settingsDialogTitle}
             initialFocus=".app-dialog__close"
           >
-            <SettingsPanel ideaService={ideaService} ideas={ideas} />
+            <SettingsPanel
+              ideaService={ideaService}
+              settingsService={settingsService}
+              ideas={ideas}
+            />
           </Dialog>
         </>
       )}

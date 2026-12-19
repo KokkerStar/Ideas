@@ -5,3 +5,9 @@ export {
   IDEAS_STORAGE_KEY,
   subscribeToExternalIdeaChanges,
 } from './localStorageIdeaRepository';
+export {
+  createInMemorySettingsRepository,
+  createLocalStorageSettingsRepository,
+  SETTINGS_STORAGE_KEY,
+  type SettingsRepository,
+} from './settingsRepository';
