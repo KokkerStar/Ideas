@@ -163,6 +163,6 @@ Nowe wiersze dostają status `propozycja`; zmiana na `zatwierdzone` tylko po sł
 
 Etap zamknięty na prośbę Dawida. Na `main`:
 
-- **Zrobione:** T01–T10 (`done`), poprawka D24, po zamknięciu T12 (D25) i T13 — przypinanie pomysłów (D26). Aplikacja działa jako PWA na `https://kokkerstar.github.io/Ideas/`: szybkie dodawanie w oknie „Dodaj”, tablica nowych pomysłów z wyszukiwaniem, tagiem i „Losuj pomysł”, „Historia” (wykorzystane i archiwum), edycja/status/usuwanie w karcie, „Ustawienia” z kopią zapasową JSON (eksport/import z walidacją i potwierdzeniem) i kopiowaniem do schowka (JSON/Markdown).
-- **Odłożone:** T11 (motyw jasny/ciemny i kolor akcentu) — specyfikacja i plan `approved` w `docs/tasks/T11-theme-accent*.md`, gotowe do podjęcia bez zmian. Inne pomysły na później: ręczna kolejność kart (po T13), edycja karty w oknie, synchronizacja między urządzeniami (wymaga serwera lub chmury).
-- **Wznowienie:** nowy czat Architekta czyta `AGENTS.md`, ten plik i `docs/tasks/`; pierwszy krok Budowniczego: „Jesteś Budowniczym. Realizuj T11 (`docs/tasks/T11-theme-accent.md`)”.
+- **Zrobione:** T01–T10 (`done`), poprawka D24, po zamknięciu T12 (D25) T13 — przypinanie pomysłów (D26) i T11 — motyw jasny/ciemny/systemowy i kolor akcentu (D23). Aplikacja działa jako PWA na `https://kokkerstar.github.io/Ideas/`: szybkie dodawanie w oknie „Dodaj”, tablica nowych pomysłów z wyszukiwaniem, tagiem i „Losuj pomysł”, „Historia” (wykorzystane i archiwum), edycja/status/usuwanie w karcie, „Ustawienia” z wyglądem (motyw i 5 akcentów), kopią zapasową JSON (eksport/import z walidacją i potwierdzeniem) i kopiowaniem do schowka (JSON/Markdown).
+- **Odłożone:** pomysły na później: ręczna kolejność kart (po T13), edycja karty w oknie, synchronizacja między urządzeniami (wymaga serwera lub chmury).
+- **Wznowienie:** nowy czat Architekta czyta `AGENTS.md`, ten plik i `docs/tasks/`; zadań `approved` do podjęcia brak; kolejne zadanie zaczyna się od specyfikacji Architekta.
