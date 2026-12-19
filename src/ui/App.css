@@ -849,6 +849,10 @@ textarea:focus-visible {
   color: var(--error);
 }
 
+.board-alert--inline {
+  margin-bottom: 1rem;
+}
+
 .board-alert__text {
   margin: 0;
   font-size: 0.9375rem;
@@ -856,6 +860,13 @@ textarea:focus-visible {
 }
 
 /* Board grid and cards */
+
+body.is-dragging {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grabbing;
+}
 
 .board-grid {
   list-style: none;
@@ -869,6 +880,24 @@ textarea:focus-visible {
 
 .board-grid__item {
   min-width: 0;
+  border-radius: var(--card-radius);
+}
+
+.board-grid__item--dragging {
+  position: relative;
+  z-index: 20;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.board-grid__item--dragging .card {
+  box-shadow: 0 14px 32px color-mix(in srgb, var(--shadow-color) 24%, transparent);
+  opacity: 0.96;
+}
+
+.board-grid__item--drop-target {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
 }
 
 .card {
@@ -1769,6 +1798,8 @@ dialog.app-dialog:has(dialog.app-dialog[open]) {
 
 @media (prefers-reduced-motion: reduce) {
   .appearance-option,
+  .board-grid__item,
+  .card__reorder,
   .card__pin,
   .app-header__add,
   .app-header__history,

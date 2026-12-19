@@ -14,6 +14,7 @@ import {
   filterIdeas,
   isSameBoardZone,
   pickRandomIdea,
+  targetForDrop,
   targetForStep,
   type Idea,
   type IdeaFilter,
@@ -28,6 +29,7 @@ import { QuickAdd } from './QuickAdd';
 import { SettingsPanel } from './SettingsPanel';
 import { applyAppearance } from './appearance';
 import { UI_MESSAGES, movedStatus } from './messages';
+import { useBoardDrag } from './useBoardDrag';
 import { useIdeas } from './useIdeas';
 import { useSettings } from './useSettings';
 import './App.css';
@@ -243,6 +245,38 @@ export default function App({ ideaService, settingsService }: AppProps) {
     [performMove, visibleIdeas],
   );
 
+  const canDropIdea = useCallback(
+    (draggedId: string, overId: string) => {
+      const dragged = visibleIdeas.find((item) => item.id === draggedId);
+      const over = visibleIdeas.find((item) => item.id === overId);
+      return dragged !== undefined && over !== undefined && isSameBoardZone(dragged, over);
+    },
+    [visibleIdeas],
+  );
+
+  const handleDropIdea = useCallback(
+    (draggedId: string, overId: string) => {
+      const dragged = visibleIdeas.find((item) => item.id === draggedId);
+      if (dragged === undefined) {
+        return;
+      }
+      const zoneIds = visibleIdeas
+        .filter((item) => isSameBoardZone(item, dragged))
+        .map((item) => item.id);
+      const target = targetForDrop(zoneIds, draggedId, overId);
+      if (target === null) {
+        return;
+      }
+      void performMove(dragged, target);
+    },
+    [performMove, visibleIdeas],
+  );
+
+  const { draggingId, overId, gridProps, offset } = useBoardDrag({
+    canDrop: canDropIdea,
+    onDrop: handleDropIdea,
+  });
+
   const showReorderHandles = visibleIdeas.length >= 2;
 
   return (
@@ -338,11 +372,23 @@ export default function App({ ideaService, settingsService }: AppProps) {
                 </button>
               </div>
             ) : (
-              <ul className="board-grid">
+              <ul className="board-grid" {...gridProps}>
                 {visibleIdeas.map((idea) => {
                   const isPicked = activePickedId === idea.id;
+                  const isDragging = draggingId === idea.id;
+                  const isDropTarget = overId === idea.id;
+                  const itemClassName = `board-grid__item${isDragging ? ' board-grid__item--dragging' : ''}${isDropTarget ? ' board-grid__item--drop-target' : ''}`;
                   return (
-                    <li key={idea.id} className="board-grid__item" data-idea-id={idea.id}>
+                    <li
+                      key={idea.id}
+                      className={itemClassName}
+                      data-idea-id={idea.id}
+                      style={
+                        isDragging
+                          ? { transform: `translate3d(${offset.x}px, ${offset.y}px, 0)` }
+                          : undefined
+                      }
+                    >
                       <IdeaCard
                         idea={idea}
                         ideaService={ideaService}
