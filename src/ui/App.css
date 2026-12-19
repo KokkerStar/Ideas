@@ -1066,6 +1066,11 @@ body.is-dragging {
   white-space: nowrap;
 }
 
+.card__progress {
+  display: flex;
+  margin: 0;
+}
+
 .card__description {
   margin: 0;
   font-size: 0.9375rem;
