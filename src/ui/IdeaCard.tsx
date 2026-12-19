@@ -10,6 +10,7 @@ import {
 import { IdeaNotFoundError, type IdeaService } from '../app';
 import {
   IDEA_STATUSES,
+  isBoardStatus,
   type Idea,
   type IdeaError,
   type IdeaPatch,
@@ -292,7 +293,7 @@ export function IdeaCard({
         <h2 id={titleId} className="card__title">
           {idea.title}
         </h2>
-        {idea.status !== 'new' ? (
+        {!isBoardStatus(idea.status) ? (
           <span className="card__status">{IDEA_STATUS_LABELS[idea.status]}</span>
         ) : (
           <div className="card__header-actions">
@@ -357,6 +358,12 @@ export function IdeaCard({
           </div>
         )}
       </div>
+
+      {idea.status === 'inProgress' ? (
+        <p className="card__progress">
+          <span className="card__status">{IDEA_STATUS_LABELS.inProgress}</span>
+        </p>
+      ) : null}
 
       {idea.description !== '' ? <p className="card__description">{idea.description}</p> : null}
 

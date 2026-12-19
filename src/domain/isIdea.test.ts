@@ -90,3 +90,22 @@ describe('isIdea rank (T15)', () => {
     expect(isIdea({ ...valid, rank: Number.POSITIVE_INFINITY })).toBe(false);
   });
 });
+
+describe('isIdea status inProgress (T16)', () => {
+  it('T16-D1: accepts inProgress and rejects unknown statuses', () => {
+    const valid = {
+      id: 'id-1',
+      title: 'Apka',
+      description: '',
+      tags: [],
+      color: 'sand',
+      status: 'inProgress',
+      createdAt: 1,
+      updatedAt: 1,
+      pinnedAt: null,
+      rank: null,
+    };
+    expect(isIdea(valid)).toBe(true);
+    expect(isIdea({ ...valid, status: 'doing' })).toBe(false);
+  });
+});

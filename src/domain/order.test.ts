@@ -186,3 +186,23 @@ describe('domain/order', () => {
     expect(targetForStep(['a', 'b', 'c'], 'x', 'prev')).toBeNull();
   });
 });
+
+describe('in-progress status in board order (T16)', () => {
+  it('T16-D4: new and inProgress share the unpinned zone and move between each other', () => {
+    const a = makeIdea({ id: 'a', createdAt: 3 });
+    const b = makeIdea({ id: 'b', status: 'inProgress', createdAt: 2 });
+    const c = makeIdea({ id: 'c', createdAt: 1 });
+    const ideas = [a, b, c];
+
+    const changed = moveIdea(ideas, 'c', { before: 'b' }, 100);
+    expect(changed).toEqual([{ ...c, rank: 2.5, updatedAt: 100 }]);
+    expect(sortForBoard(applyChanges(ideas, changed)).map((idea) => idea.id)).toEqual([
+      'a',
+      'c',
+      'b',
+    ]);
+
+    const movedInProgress = moveIdea(ideas, 'b', { before: 'a' }, 100);
+    expect(movedInProgress).toEqual([{ ...b, rank: 100, updatedAt: 100 }]);
+  });
+});

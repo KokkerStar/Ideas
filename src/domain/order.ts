@@ -1,4 +1,4 @@
-import { type Idea } from './idea';
+import { isBoardStatus, type Idea } from './idea';
 
 export type MoveTarget = { before: string } | { after: string };
 export type MoveStep = 'prev' | 'next' | 'first' | 'last';
@@ -61,15 +61,15 @@ export function moveIdea(
     moved === undefined ||
     anchor === undefined ||
     moved.id === anchor.id ||
-    moved.status !== 'new' ||
-    anchor.status !== 'new' ||
+    !isBoardStatus(moved.status) ||
+    !isBoardStatus(anchor.status) ||
     !isSameBoardZone(moved, anchor)
   ) {
     return [];
   }
 
   const zone = sortForBoard(
-    ideas.filter((idea) => idea.status === 'new' && isSameBoardZone(idea, moved)),
+    ideas.filter((idea) => isBoardStatus(idea.status) && isSameBoardZone(idea, moved)),
   );
   const currentIndex = zone.findIndex((idea) => idea.id === moved.id);
   const others = zone.filter((idea) => idea.id !== moved.id);

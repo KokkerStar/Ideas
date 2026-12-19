@@ -1,7 +1,15 @@
-import { type Idea, type IdeaStatus } from './idea';
+import { isBoardStatus, type Idea, type IdeaStatus } from './idea';
 import { sortForBoard } from './order';
 
-export const STATUS_FILTERS = ['active', 'new', 'used', 'archived', 'all'] as const;
+export const STATUS_FILTERS = [
+  'board',
+  'active',
+  'new',
+  'inProgress',
+  'used',
+  'archived',
+  'all',
+] as const;
 export type StatusFilter = (typeof STATUS_FILTERS)[number];
 
 export type IdeaFilter = {
@@ -11,7 +19,7 @@ export type IdeaFilter = {
 };
 
 export const DEFAULT_IDEA_FILTER: IdeaFilter = {
-  status: 'new',
+  status: 'board',
   tag: null,
   query: '',
 };
@@ -38,8 +46,11 @@ function matchesStatus(status: IdeaStatus, filterStatus: StatusFilter): boolean 
   if (filterStatus === 'all') {
     return true;
   }
+  if (filterStatus === 'board') {
+    return isBoardStatus(status);
+  }
   if (filterStatus === 'active') {
-    return status === 'new' || status === 'used';
+    return isBoardStatus(status) || status === 'used';
   }
   return status === filterStatus;
 }
@@ -75,7 +86,7 @@ export function filterIdeas(ideas: readonly Idea[], filter: IdeaFilter): Idea[] 
 }
 
 export function isDefaultFilter(filter: IdeaFilter): boolean {
-  return filter.status === 'new' && filter.tag === null && filter.query.trim() === '';
+  return filter.status === 'board' && filter.tag === null && filter.query.trim() === '';
 }
 
 export function pickRandomIdea(

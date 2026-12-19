@@ -131,3 +131,24 @@ describe('ideasToMarkdown', () => {
     );
   });
 });
+
+describe('ideasToMarkdown in-progress section (T16)', () => {
+  it('T16-D5: sections in order Nowe, W trakcie, Wykorzystane, Archiwum', () => {
+    const md = ideasToMarkdown(
+      [
+        makeIdea({ id: 'a', title: 'Archiwalny', status: 'archived' }),
+        makeIdea({ id: 'u', title: 'Użyty', status: 'used' }),
+        makeIdea({ id: 'p', title: 'Robię', status: 'inProgress' }),
+        makeIdea({ id: 'n', title: 'Świeży' }),
+      ],
+      new Date(2026, 11, 19),
+    );
+    const headings = md.split('\n').filter((line) => line.startsWith('## '));
+    expect(headings).toEqual([
+      '## Nowe (1)',
+      '## W trakcie (1)',
+      '## Wykorzystane (1)',
+      '## Archiwum (1)',
+    ]);
+  });
+});

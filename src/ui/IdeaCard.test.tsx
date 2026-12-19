@@ -609,3 +609,36 @@ describe('manual reorder handle and keyboard (T15)', () => {
     expect(within(dialog).queryByRole('button', { name: /^Zmień kolejność:/ })).toBeNull();
   });
 });
+
+describe('in-progress status (T16)', () => {
+  it('T16-U1: changing status to "W trakcie" keeps the card on the board with badge, pin and handle; not in History', async () => {
+    const user = userEvent.setup();
+    const repo = createInMemoryIdeaRepository([
+      makeIdea({ id: 'a', title: 'Apka', createdAt: 2 }),
+      makeIdea({ id: 'b', title: 'Blog', createdAt: 1 }),
+    ]);
+    renderApp(repo);
+
+    const statusSelect = (await screen.findByLabelText('Status: Apka')) as HTMLSelectElement;
+    expect(Array.from(statusSelect.options).map((option) => option.textContent)).toEqual([
+      'Nowy',
+      'W trakcie',
+      'Wykorzystany',
+      'Archiwum',
+    ]);
+    await user.selectOptions(statusSelect, 'inProgress');
+
+    await waitFor(async () => {
+      expect((await repo.list()).find((idea) => idea.id === 'a')?.status).toBe('inProgress');
+    });
+    const board = screen.getByRole('region', { name: 'Pomysły' });
+    const article = within(board).getByRole('article', { name: 'Apka' });
+    expect(within(article).getByText('W trakcie', { selector: ':not(option)' })).toBeDefined();
+    expect(within(article).getByRole('button', { name: 'Przypnij: Apka' })).toBeDefined();
+    expect(within(article).getByRole('button', { name: 'Zmień kolejność: Apka' })).toBeDefined();
+
+    await user.click(screen.getByRole('button', { name: 'Historia' }));
+    const dialog = screen.getByRole('dialog', { name: 'Historia' });
+    expect(within(dialog).queryByRole('article', { name: 'Apka' })).toBeNull();
+  });
+});

@@ -105,6 +105,7 @@ export const IDEA_COLOR_LABELS: Record<IdeaColor, string> = {
 
 export const IDEA_STATUS_LABELS: Record<IdeaStatus, string> = {
   new: 'Nowy',
+  inProgress: 'W trakcie',
   used: 'Wykorzystany',
   archived: 'Archiwum',
 };

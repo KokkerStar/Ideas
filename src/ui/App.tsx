@@ -12,6 +12,7 @@ import { IdeaNotFoundError, type IdeaService, type SettingsService } from '../ap
 import {
   DEFAULT_IDEA_FILTER,
   filterIdeas,
+  isBoardStatus,
   isSameBoardZone,
   pickRandomIdea,
   targetForDrop,
@@ -83,8 +84,8 @@ export default function App({ ideaService, settingsService }: AppProps) {
   const settingsDialogTitleId = useId();
 
   const ideas = ideasState.state === 'ready' ? ideasState.ideas : EMPTY_IDEAS;
-  const newIdeasCount = useMemo(
-    () => ideas.filter((idea) => idea.status === 'new').length,
+  const boardIdeasCount = useMemo(
+    () => ideas.filter((idea) => isBoardStatus(idea.status)).length,
     [ideas],
   );
 
@@ -341,12 +342,12 @@ export default function App({ ideaService, settingsService }: AppProps) {
               <p className="board-alert__text">{reorderError}</p>
             </div>
           ) : null}
-          {newIdeasCount > 0 ? (
+          {boardIdeasCount > 0 ? (
             <FilterBar
               filter={filter}
               onFilterChange={handleFilterChange}
               visibleCount={visibleIdeas.length}
-              totalCount={newIdeasCount}
+              totalCount={boardIdeasCount}
               onPick={handlePick}
               pickedTitle={pickedIdea?.title ?? null}
               searchInputRef={searchInputRef}
@@ -362,7 +363,7 @@ export default function App({ ideaService, settingsService }: AppProps) {
           >
             {ideas.length === 0 ? (
               <p className="board-empty">{UI_MESSAGES.emptyBoard}</p>
-            ) : newIdeasCount === 0 ? (
+            ) : boardIdeasCount === 0 ? (
               <p className="board-empty">{UI_MESSAGES.emptyNewBoard}</p>
             ) : visibleIdeas.length === 0 ? (
               <div className="board-empty board-empty--filtered">

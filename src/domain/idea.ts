@@ -1,5 +1,12 @@
-export const IDEA_STATUSES = ['new', 'used', 'archived'] as const;
+export const IDEA_STATUSES = ['new', 'inProgress', 'used', 'archived'] as const;
 export type IdeaStatus = (typeof IDEA_STATUSES)[number];
+
+/** Statusy kart na tablicy (D29). */
+export const BOARD_STATUSES: readonly IdeaStatus[] = ['new', 'inProgress'];
+
+export function isBoardStatus(status: IdeaStatus): boolean {
+  return BOARD_STATUSES.includes(status);
+}
 
 export const IDEA_COLORS = [
   'sand',
@@ -145,7 +152,7 @@ function nextPinnedAt(
   status: IdeaStatus,
   now: number,
 ): number | null {
-  if (status !== 'new') {
+  if (!isBoardStatus(status)) {
     return null;
   }
   if (patch.pinned === true) {

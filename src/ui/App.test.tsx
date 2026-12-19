@@ -382,3 +382,17 @@ describe('App', () => {
     ).toEqual(['Trzeci', 'Pierwszy', 'Drugi']);
   });
 });
+
+describe('in-progress status on the board (T16)', () => {
+  it('T16-U2: board with only inProgress ideas shows cards and filter bar, not the empty state', async () => {
+    renderApp(
+      createInMemoryIdeaRepository([
+        makeIdea({ id: 'p', title: 'Robię', createdAt: 1, status: 'inProgress' }),
+      ]),
+    );
+
+    expect(await screen.findByRole('article', { name: 'Robię' })).toBeDefined();
+    expect(screen.getByRole('search', { name: 'Filtry pomysłów' })).toBeDefined();
+    expect(screen.queryByText(/Tablica jest pusta/)).toBeNull();
+  });
+});
