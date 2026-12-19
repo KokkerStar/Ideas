@@ -404,4 +404,35 @@ describe('createIdeaService', () => {
     service.refresh();
     expect(listener).toHaveBeenCalledTimes(1);
   });
+
+  it('T15-S1: move saves changed ideas via saveMany once and notifies; skips when no-op; throws IdeaNotFoundError for unknown id', async () => {
+    const a = makeIdea({ id: 'a', title: 'A', createdAt: 3 });
+    const b = makeIdea({ id: 'b', title: 'B', createdAt: 2 });
+    const c = makeIdea({ id: 'c', title: 'C', createdAt: 1 });
+    const baseRepo = createInMemoryIdeaRepository([a, b, c]);
+    const saveManySpy = vi.fn(baseRepo.saveMany);
+    const repo = { ...baseRepo, saveMany: saveManySpy };
+    const service = createIdeaService({
+      repo,
+      now: () => 100,
+      newId: () => 'unused',
+    });
+    const listener = vi.fn();
+    service.subscribe(listener);
+
+    await expect(service.move('c', { before: 'a' })).resolves.toBe(true);
+    expect(saveManySpy).toHaveBeenCalledTimes(1);
+    expect(saveManySpy).toHaveBeenCalledWith([{ ...c, rank: 100, updatedAt: 100 }]);
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    await expect(service.move('c', { before: 'a' })).resolves.toBe(false);
+    expect(saveManySpy).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    await expect(service.move('missing', { before: 'a' })).rejects.toBeInstanceOf(
+      IdeaNotFoundError,
+    );
+    expect(saveManySpy).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
 });

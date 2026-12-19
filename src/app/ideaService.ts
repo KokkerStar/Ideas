@@ -2,6 +2,7 @@ import {
   createBackup,
   createIdea,
   mergeIdeas,
+  moveIdea,
   parseBackup,
   updateIdea,
   type BackupError,
@@ -10,6 +11,7 @@ import {
   type IdeaPatch,
   type IdeaResult,
   type IdeasBackup,
+  type MoveTarget,
 } from '../domain';
 import { type IdeaRepository } from '../storage';
 
@@ -32,6 +34,8 @@ export type IdeaService = {
   add(draft: IdeaDraft): Promise<IdeaResult>;
   /** Wynik updateIdea. Błędy walidacji → { ok: false } bez zapisu. Brak zmian → { ok: true } bez zapisu i bez powiadomienia. */
   update(id: string, patch: IdeaPatch): Promise<IdeaResult>;
+  /** moveIdea względem aktualnej listy; zmiany jednym saveMany + powiadomienie; [] → false bez zapisu. Brak id → IdeaNotFoundError. */
+  move(id: string, target: MoveTarget): Promise<boolean>;
   /** Trwałe usunięcie; potem powiadomienie listenerów. */
   remove(id: string): Promise<void>;
   /** createBackup(await repo.list(), now()). */
@@ -107,6 +111,22 @@ export function createIdeaService(deps: {
       await deps.repo.save(result.idea);
       notify();
       return result;
+    },
+
+    async move(id, target) {
+      const ideas = await deps.repo.list();
+      if (!ideas.some((idea) => idea.id === id)) {
+        throw new IdeaNotFoundError(id);
+      }
+
+      const changed = moveIdea(ideas, id, target, deps.now());
+      if (changed.length === 0) {
+        return false;
+      }
+
+      await deps.repo.saveMany(changed);
+      notify();
+      return true;
     },
 
     async remove(id) {
