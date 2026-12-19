@@ -1,4 +1,12 @@
-import { type ChangeEvent, type Ref, useId, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type ChangeEvent,
+  type KeyboardEvent,
+  type Ref,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { IdeaNotFoundError, type IdeaService } from '../app';
 import {
   IDEA_STATUSES,
@@ -6,6 +14,7 @@ import {
   type IdeaError,
   type IdeaPatch,
   type IdeaStatus,
+  type MoveStep,
 } from '../domain';
 import { Dialog } from './Dialog';
 import { IdeaEditor } from './IdeaEditor';
@@ -16,8 +25,18 @@ import {
   editIdeaLabel,
   filterTagLabel,
   pinIdeaLabel,
+  reorderHandleLabel,
   statusIdeaLabel,
 } from './messages';
+
+const REORDER_KEYS: Readonly<Record<string, MoveStep>> = {
+  ArrowUp: 'prev',
+  ArrowLeft: 'prev',
+  ArrowDown: 'next',
+  ArrowRight: 'next',
+  Home: 'first',
+  End: 'last',
+};
 
 type CardMode = 'view' | 'confirmDelete';
 type CardAlert = 'save' | 'delete' | 'missing' | null;
@@ -29,6 +48,10 @@ type IdeaCardProps = {
   onTagSelect?: (tag: string) => void;
   picked?: boolean;
   articleRef?: Ref<HTMLElement>;
+  reorder?: {
+    onKeyStep: (step: MoveStep) => void;
+    showHandle: boolean;
+  };
 };
 
 export function IdeaCard({
@@ -38,6 +61,7 @@ export function IdeaCard({
   onTagSelect,
   picked = false,
   articleRef,
+  reorder,
 }: IdeaCardProps) {
   const [mode, setMode] = useState<CardMode>('view');
   const [editOpen, setEditOpen] = useState(false);
@@ -54,6 +78,7 @@ export function IdeaCard({
   const titleId = useId();
   const statusId = useId();
   const editDialogTitleId = useId();
+  const reorderHintId = useId();
 
   useLayoutEffect(() => {
     if (mode === 'confirmDelete') {
@@ -244,6 +269,18 @@ export function IdeaCard({
     );
   }
 
+  function handleReorderKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    if (pendingRef.current || reorder === undefined) {
+      return;
+    }
+    const step = REORDER_KEYS[event.key];
+    if (step === undefined) {
+      return;
+    }
+    event.preventDefault();
+    reorder.onKeyStep(step);
+  }
+
   return (
     <article
       ref={articleRef}
@@ -258,31 +295,66 @@ export function IdeaCard({
         {idea.status !== 'new' ? (
           <span className="card__status">{IDEA_STATUS_LABELS[idea.status]}</span>
         ) : (
-          <button
-            type="button"
-            className="card__pin"
-            aria-pressed={isPinned}
-            aria-label={pinIdeaLabel(idea.title, isPinned)}
-            title={isPinned ? UI_MESSAGES.unpinTitle : UI_MESSAGES.pinTitle}
-            disabled={pending}
-            onClick={handleTogglePin}
-          >
-            <svg
-              className="card__pin-icon"
-              viewBox="0 0 24 24"
-              width="18"
-              height="18"
-              fill={isPinned ? 'currentColor' : 'none'}
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
+          <div className="card__header-actions">
+            {reorder?.showHandle ? (
+              <>
+                <button
+                  type="button"
+                  className="card__reorder"
+                  data-reorder-handle={idea.id}
+                  aria-label={reorderHandleLabel(idea.title)}
+                  aria-describedby={reorderHintId}
+                  title={UI_MESSAGES.reorderHandleTitle}
+                  disabled={pending}
+                  onKeyDown={handleReorderKeyDown}
+                >
+                  <svg
+                    className="card__reorder-icon"
+                    viewBox="0 0 24 24"
+                    width="18"
+                    height="18"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <circle cx="9" cy="6" r="1.5" />
+                    <circle cx="15" cy="6" r="1.5" />
+                    <circle cx="9" cy="12" r="1.5" />
+                    <circle cx="15" cy="12" r="1.5" />
+                    <circle cx="9" cy="18" r="1.5" />
+                    <circle cx="15" cy="18" r="1.5" />
+                  </svg>
+                </button>
+                <span id={reorderHintId} className="visually-hidden">
+                  {UI_MESSAGES.reorderHint}
+                </span>
+              </>
+            ) : null}
+            <button
+              type="button"
+              className="card__pin"
+              aria-pressed={isPinned}
+              aria-label={pinIdeaLabel(idea.title, isPinned)}
+              title={isPinned ? UI_MESSAGES.unpinTitle : UI_MESSAGES.pinTitle}
+              disabled={pending}
+              onClick={handleTogglePin}
             >
-              <path d="M9 3h6l-1 6 4 4H6l4-4-1-6z" />
-              <path d="M12 13v8" />
-            </svg>
-          </button>
+              <svg
+                className="card__pin-icon"
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill={isPinned ? 'currentColor' : 'none'}
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M9 3h6l-1 6 4 4H6l4-4-1-6z" />
+                <path d="M12 13v8" />
+              </svg>
+            </button>
+          </div>
         )}
       </div>
 
