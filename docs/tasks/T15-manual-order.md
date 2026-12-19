@@ -2,7 +2,7 @@
 
 ## Status
 
-approved (Dawid, 2026-12-19)
+done (2026-12-19)
 
 ## Cel
 
