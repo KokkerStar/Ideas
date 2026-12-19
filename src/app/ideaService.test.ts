@@ -12,6 +12,7 @@ function makeIdea(overrides: Partial<Idea> & Pick<Idea, 'id' | 'title'>): Idea {
     createdAt: 1,
     updatedAt: 1,
     pinnedAt: null,
+    rank: null,
     ...overrides,
   };
 }
@@ -39,6 +40,7 @@ describe('createIdeaService', () => {
         createdAt: 5,
         updatedAt: 5,
         pinnedAt: null,
+        rank: null,
       },
     });
     expect(await service.list()).toEqual([
@@ -52,6 +54,7 @@ describe('createIdeaService', () => {
         createdAt: 5,
         updatedAt: 5,
         pinnedAt: null,
+        rank: null,
       },
     ]);
   });
@@ -133,6 +136,7 @@ describe('createIdeaService', () => {
         title: 'Nowy',
         updatedAt: 10,
         pinnedAt: null,
+        rank: null,
       },
     });
     expect(await service.list()).toEqual([
@@ -141,6 +145,7 @@ describe('createIdeaService', () => {
         title: 'Nowy',
         updatedAt: 10,
         pinnedAt: null,
+        rank: null,
       },
     ]);
     expect(listener).toHaveBeenCalledTimes(1);

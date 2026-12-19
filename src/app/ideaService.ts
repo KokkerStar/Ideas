@@ -53,6 +53,7 @@ function isIdeaUnchanged(a: Idea, b: Idea): boolean {
     a.color === b.color &&
     a.status === b.status &&
     a.pinnedAt === b.pinnedAt &&
+    a.rank === b.rank &&
     a.tags.length === b.tags.length &&
     a.tags.every((tag, index) => tag === b.tags[index])
   );

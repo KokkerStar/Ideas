@@ -69,3 +69,24 @@ describe('isIdea pinnedAt (T13)', () => {
     expect(isIdea({ ...valid, pinnedAt: Number.NaN })).toBe(false);
   });
 });
+
+describe('isIdea rank (T15)', () => {
+  it('T15-D2: accepts missing, null and finite rank (including floats); rejects strings and Infinity', () => {
+    const valid = {
+      id: 'id-1',
+      title: 'Apka',
+      description: '',
+      tags: [],
+      color: 'sand',
+      status: 'new',
+      createdAt: 1,
+      updatedAt: 1,
+      pinnedAt: null,
+    };
+    expect(isIdea(valid)).toBe(true);
+    expect(isIdea({ ...valid, rank: null })).toBe(true);
+    expect(isIdea({ ...valid, rank: 1.5 })).toBe(true);
+    expect(isIdea({ ...valid, rank: 'x' })).toBe(false);
+    expect(isIdea({ ...valid, rank: Number.POSITIVE_INFINITY })).toBe(false);
+  });
+});

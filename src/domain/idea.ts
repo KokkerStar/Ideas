@@ -32,6 +32,8 @@ export type Idea = {
   updatedAt: number;
   /** Epoch ms przypięcia na tablicy (D26); null = nieprzypięty. */
   pinnedAt: number | null;
+  /** Klucz ręcznej kolejności wśród nieprzypiętych (D28); null = wg createdAt. */
+  rank: number | null;
 };
 
 export type IdeaDraft = {
@@ -128,6 +130,7 @@ export function createIdea(
       createdAt: deps.now,
       updatedAt: deps.now,
       pinnedAt: null,
+      rank: null,
     },
   };
 }
@@ -154,9 +157,9 @@ function nextPinnedAt(
   return idea.pinnedAt;
 }
 
-/** Kopia rekordu z danych zapisanych albo kopii zapasowej; brak `pinnedAt` (starsze dane) = null. */
+/** Kopia rekordu z danych zapisanych albo kopii zapasowej; brak `pinnedAt`/`rank` (starsze dane) = null. */
 export function normalizeIdeaRecord(
-  record: Omit<Idea, 'pinnedAt'> & { pinnedAt?: number | null },
+  record: Omit<Idea, 'pinnedAt' | 'rank'> & { pinnedAt?: number | null; rank?: number | null },
 ): Idea {
   return {
     id: record.id,
@@ -168,6 +171,7 @@ export function normalizeIdeaRecord(
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
     pinnedAt: record.pinnedAt ?? null,
+    rank: record.rank ?? null,
   };
 }
 
@@ -204,6 +208,7 @@ export function updateIdea(idea: Idea, patch: IdeaPatch, now: number): IdeaResul
       createdAt: idea.createdAt,
       updatedAt: unchanged ? idea.updatedAt : now,
       pinnedAt,
+      rank: idea.rank,
     },
   };
 }

@@ -37,6 +37,7 @@ const idea: Idea = {
   createdAt: 1,
   updatedAt: 1,
   pinnedAt: null,
+  rank: null,
 };
 
 function renderApp(settingsRepo: SettingsRepository = createInMemorySettingsRepository()) {

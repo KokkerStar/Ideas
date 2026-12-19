@@ -28,6 +28,7 @@ describe('createIdea', () => {
         createdAt: 1000,
         updatedAt: 1000,
         pinnedAt: null,
+        rank: null,
       },
     });
   });
@@ -72,6 +73,7 @@ describe('createIdea', () => {
         createdAt: 1000,
         updatedAt: 1000,
         pinnedAt: null,
+        rank: null,
       },
     });
 
@@ -125,6 +127,7 @@ describe('createIdea', () => {
         createdAt: 1000,
         updatedAt: 1000,
         pinnedAt: null,
+        rank: null,
       },
     });
   });
@@ -203,6 +206,7 @@ describe('updateIdea', () => {
     createdAt: 1000,
     updatedAt: 1000,
     pinnedAt: null,
+    rank: null,
   };
 
   it('T02-U1 updates status and updatedAt while keeping other fields unchanged', () => {
@@ -216,6 +220,7 @@ describe('updateIdea', () => {
         status: 'used',
         updatedAt: 2000,
         pinnedAt: null,
+        rank: null,
       },
     });
     expect(baseIdea).toEqual(snapshot);
@@ -261,6 +266,7 @@ describe('updateIdea', () => {
         tags: ['nowy'],
         updatedAt: 2000,
         pinnedAt: null,
+        rank: null,
       },
     });
 
@@ -272,6 +278,7 @@ describe('updateIdea', () => {
         tags: ['ai', 'web'],
         updatedAt: 2000,
         pinnedAt: null,
+        rank: null,
       },
     });
   });
@@ -288,6 +295,7 @@ describe('pinning (T13)', () => {
     createdAt: 10,
     updatedAt: 10,
     pinnedAt: null,
+    rank: null,
   };
 
   it('T13-D1: createIdea sets pinnedAt to null', () => {
@@ -318,5 +326,24 @@ describe('pinning (T13)', () => {
     expect(archived.ok && archived.idea.pinnedAt).toBeNull();
     const edited = updateIdea(pinned, { title: 'Nowy tytuł' }, 60);
     expect(edited.ok && edited.idea.pinnedAt).toBe(40);
+  });
+});
+
+describe('rank (T15)', () => {
+  it('T15-D1: createIdea sets rank to null and updateIdea preserves rank on status and pin changes', () => {
+    const created = createIdea({ title: 'Nowy' }, { now: 10, newId: () => 'r1' });
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    expect(created.idea.rank).toBeNull();
+
+    const ranked: Idea = { ...created.idea, rank: 7 };
+    const pinned = updateIdea(ranked, { pinned: true }, 20);
+    expect(pinned.ok && pinned.idea.rank).toBe(7);
+
+    const used = updateIdea(ranked, { status: 'used' }, 30);
+    expect(used.ok && used.idea.rank).toBe(7);
+
+    const archived = updateIdea(ranked, { status: 'archived' }, 40);
+    expect(archived.ok && archived.idea.rank).toBe(7);
   });
 });
