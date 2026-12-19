@@ -51,6 +51,7 @@ type Idea = {
   createdAt: number;    // epoch ms
   updatedAt: number;    // epoch ms, zmienia się przy każdej edycji
   pinnedAt: number | null; // epoch ms przypięcia (D26); brak pola w starych danych = null
+  rank: number | null;   // klucz ręcznej kolejności wśród nieprzypiętych (D28); brak pola = null (wg createdAt)
 };
 
 type IdeasBackup = {    // plik eksportu/importu, nie zapisywany w storage
@@ -69,7 +70,7 @@ type AppSettings = {    // preferencje wyglądu urządzenia (D23), osobny klucz 
 ```
 
 - Kolor to nazwa z palety, a nie hex: paleta w CSS może się zmienić (np. tryb ciemny) bez migracji danych.
-- Kolejność tablicy: `createdAt` malejąco; edycja nie przesuwa karty.
+- Kolejność tablicy: przypięte na górze (`pinnedAt` malejąco), potem pozostałe wg `rank ?? createdAt` malejąco (D26, D28); edycja nie przesuwa karty.
 
 ## Wygląd [zatwierdzone]
 
@@ -107,6 +108,8 @@ type AppSettings = {    // preferencje wyglądu urządzenia (D23), osobny klucz 
 | T11 | Motyw jasny/ciemny/systemowy i kolor akcentu w „Ustawieniach” | T10 |
 | T12 | Odświeżanie między kartami przeglądarki + „Anuluj” zwija „Szczegóły” | T10 |
 | T13 | Przypinanie pomysłów na górze tablicy (`pinnedAt`) | T12 |
+| T14 | Edycja pomysłu w oknie „Edytuj pomysł” zamiast w karcie | T13 |
+| T15 | Ręczna kolejność kart: przeciąganie uchwytu (mysz, dotyk) i strzałki (`rank`) | T14 |
 
 Podział sprawdzony skillem `writing-plans` („Task Right-Sizing”): każde zadanie kończy się samodzielnie testowalnym efektem, a logika domeny trafia do zadania, które jej używa (filtr i losowanie w T06, format kopii w T07). T05–T07 zależą tylko od T04, więc ich kolejność można zmienić.
 
@@ -158,11 +161,14 @@ Nowe wiersze dostają status `propozycja`; zmiana na `zatwierdzone` tylko po sł
 | 2026-12-18 | D24. Przycisk „Historia” w nagłówku bez licznika (sama etykieta `Historia`); liczby zostają w nagłówkach sekcji okna. Zmianę wprowadził Architekt bezpośrednio na prośbę Dawida (zamykający PR, mały zakres) | zatwierdzone (prośba Dawida) |
 | 2026-12-18 | D25. T12: zmiany pomysłów w innej karcie tej samej przeglądarki odświeżają tablicę przez zdarzenie `storage` (`subscribeToExternalIdeaChanges` w `storage/`, `IdeaService.refresh()`, połączone w `main.tsx`); otwarta edycja karty i szkic w „Dodaj” zostają; „Anuluj” w „Dodaj” zwija „Szczegóły”. Wykonuje Architekt bezpośrednio na prośbę Dawida | zatwierdzone (wybór Dawida) |
 | 2026-12-18 | D26. T13: `Idea.pinnedAt: number \| null` (wstecznie zgodnie: brak pola = `null`, schemat storage i kopii zostaje `1`); przypięte `new` na górze tablicy, ostatnio przypięty pierwszy; zmiana statusu na `used`/`archived` zdejmuje przypięcie; przypięcie zmienia `updatedAt` (przenosi się importem, D8); przycisk z pinezką w nagłówku karty tylko na tablicy; ręczna kolejność kart osobno, później | zatwierdzone |
+| 2026-12-19 | D27. T14: „Edytuj” otwiera okno `Dialog` „Edytuj pomysł” z formularzem `IdeaEditor` (zastępuje edycję w karcie z D16; status i usuwanie zostają na karcie); okno renderowane wewnątrz karty, także nad „Historią”; „Anuluj”, ✕ i Escape z każdego pola zamykają bez zapisu; klik w tło nie zamyka okna edycji (nowy prop `Dialog.closeOnBackdrop`), żeby przypadkowe dotknięcie nie gubiło tekstu | propozycja |
+| 2026-12-19 | D28. T15: ręczna kolejność przez pole `Idea.rank: number \| null` (wstecznie zgodne, schemat storage i kopii zostaje `1`); tablica ma dwie strefy: przypięte (kolejność w `pinnedAt`) i zwykłe (`rank ?? createdAt`), karta przesuwa się w swojej strefie, do przypiętych trafia pinezką; przeniesienie zmienia klucz jednej karty (środek między sąsiadami, przenumerowanie strefy przy braku miejsca) i `updatedAt` (import przenosi kolejność, D8); uchwyt na karcie tablicy: przeciąganie Pointer Events bez bibliotek (mysz, dotyk, autoprzewijanie) i strzałki/Home/End z klawiatury; nowy pomysł na górze zwykłych; synchronizacja z serwerem nadal poza zakresem | propozycja |
 
 ## Zamknięcie etapu (2026-12-18)
 
 Etap zamknięty na prośbę Dawida. Na `main`:
 
 - **Zrobione:** T01–T10 (`done`), poprawka D24, po zamknięciu T12 (D25), T13 — przypinanie pomysłów (D26) i T11 — motyw jasny/ciemny/systemowy i kolor akcentu (D23). Aplikacja działa jako PWA na `https://kokkerstar.github.io/Ideas/`: szybkie dodawanie w oknie „Dodaj”, tablica nowych pomysłów z wyszukiwaniem, tagiem i „Losuj pomysł”, „Historia” (wykorzystane i archiwum), edycja/status/usuwanie w karcie, „Ustawienia” z wyglądem (motyw i 5 akcentów), kopią zapasową JSON (eksport/import z walidacją i potwierdzeniem) i kopiowaniem do schowka (JSON/Markdown).
-- **Odłożone:** pomysły na później: ręczna kolejność kart (po T13), edycja karty w oknie, synchronizacja między urządzeniami (wymaga serwera lub chmury).
-- **Wznowienie:** nowy czat Architekta czyta `AGENTS.md`, ten plik i `docs/tasks/`; zadań `approved` do podjęcia brak; kolejne zadanie zaczyna się od specyfikacji Architekta.
+- **Odłożone:** synchronizacja między urządzeniami (wymaga serwera lub chmury).
+- **Następne (2026-12-19, `proposed`):** T14 — edycja w oknie (D27), T15 — ręczna kolejność kart (D28).
+- **Wznowienie:** nowy czat Architekta czyta `AGENTS.md`, ten plik i `docs/tasks/`; zadania do podjęcia: T14, potem T15, po akceptacji Dawida.
