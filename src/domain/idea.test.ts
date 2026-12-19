@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { createIdea, normalizeTags, updateIdea, type Idea } from './idea';
+import {
+  BOARD_STATUSES,
+  createIdea,
+  isBoardStatus,
+  normalizeTags,
+  updateIdea,
+  type Idea,
+} from './idea';
 
 describe('normalizeTags', () => {
   it('T02-N1 trims, lowercases, skips empty entries, and deduplicates preserving order', () => {
@@ -345,5 +352,42 @@ describe('rank (T15)', () => {
 
     const archived = updateIdea(ranked, { status: 'archived' }, 40);
     expect(archived.ok && archived.idea.rank).toBe(7);
+  });
+});
+
+describe('in-progress status (T16)', () => {
+  it('T16-D2: new → inProgress keeps pin and rank; inProgress → used unpins and keeps rank', () => {
+    const base: Idea = {
+      id: 'p',
+      title: 'Przypięty',
+      description: '',
+      tags: [],
+      color: 'sand',
+      status: 'new',
+      createdAt: 1,
+      updatedAt: 1,
+      pinnedAt: 50,
+      rank: 7,
+    };
+    const inProgress = updateIdea(base, { status: 'inProgress' }, 60);
+    expect(inProgress.ok).toBe(true);
+    if (!inProgress.ok) return;
+    expect(inProgress.idea.status).toBe('inProgress');
+    expect(inProgress.idea.pinnedAt).toBe(50);
+    expect(inProgress.idea.rank).toBe(7);
+
+    const used = updateIdea(inProgress.idea, { status: 'used' }, 70);
+    expect(used.ok).toBe(true);
+    if (!used.ok) return;
+    expect(used.idea.pinnedAt).toBeNull();
+    expect(used.idea.rank).toBe(7);
+  });
+
+  it('T16-D2: isBoardStatus is true only for new and inProgress', () => {
+    expect(BOARD_STATUSES).toEqual(['new', 'inProgress']);
+    expect(isBoardStatus('new')).toBe(true);
+    expect(isBoardStatus('inProgress')).toBe(true);
+    expect(isBoardStatus('used')).toBe(false);
+    expect(isBoardStatus('archived')).toBe(false);
   });
 });

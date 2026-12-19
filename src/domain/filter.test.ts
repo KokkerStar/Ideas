@@ -116,7 +116,7 @@ describe('filterIdeas & matchesFilter', () => {
     expect(filterIdeas(input, { status: 'active', tag: 'web', query: 'apka' })).toEqual([newIdea]);
     expect(filterIdeas(input, { status: 'archived', tag: 'web', query: 'apka' })).toEqual([]);
 
-    expect(isDefaultFilter({ status: 'new', tag: null, query: '  ' })).toBe(true);
+    expect(isDefaultFilter({ status: 'board', tag: null, query: '  ' })).toBe(true);
     expect(isDefaultFilter({ status: 'active', tag: null, query: '' })).toBe(false);
     expect(isDefaultFilter({ status: 'new', tag: 'web', query: '' })).toBe(false);
     expect(isDefaultFilter({ status: 'new', tag: null, query: 'a' })).toBe(false);
@@ -167,5 +167,26 @@ describe('board order with pins (T13)', () => {
       'd',
       'a',
     ]);
+  });
+});
+
+describe('in-progress status in filters (T16)', () => {
+  it('T16-D3: default filter shows new and inProgress; active adds used; inProgress filter is exact', () => {
+    const fresh = makeIdea({ id: 'n', title: 'Nowy', createdAt: 4 });
+    const doing = makeIdea({ id: 'p', title: 'W trakcie', status: 'inProgress', createdAt: 3 });
+    const used = makeIdea({ id: 'u', title: 'Użyty', status: 'used', createdAt: 2 });
+    const archived = makeIdea({ id: 'a', title: 'Stary', status: 'archived', createdAt: 1 });
+    const input = [fresh, doing, used, archived];
+
+    expect(DEFAULT_IDEA_FILTER.status).toBe('board');
+    expect(filterIdeas(input, DEFAULT_IDEA_FILTER)).toEqual([fresh, doing]);
+    expect(filterIdeas(input, { ...DEFAULT_IDEA_FILTER, status: 'active' })).toEqual([
+      fresh,
+      doing,
+      used,
+    ]);
+    expect(filterIdeas(input, { ...DEFAULT_IDEA_FILTER, status: 'inProgress' })).toEqual([doing]);
+    expect(isDefaultFilter({ status: 'board', tag: null, query: '' })).toBe(true);
+    expect(isDefaultFilter({ status: 'new', tag: null, query: '' })).toBe(false);
   });
 });

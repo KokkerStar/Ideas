@@ -2,6 +2,7 @@ import { type Idea, type IdeaStatus } from './idea';
 
 const SECTIONS: readonly { status: IdeaStatus; heading: string }[] = [
   { status: 'new', heading: 'Nowe' },
+  { status: 'inProgress', heading: 'W trakcie' },
   { status: 'used', heading: 'Wykorzystane' },
   { status: 'archived', heading: 'Archiwum' },
 ];
@@ -19,6 +20,7 @@ export function ideasToMarkdown(ideas: readonly Idea[], date: Date): string {
 
   const grouped: Record<IdeaStatus, Idea[]> = {
     new: [],
+    inProgress: [],
     used: [],
     archived: [],
   };
