@@ -168,7 +168,6 @@ Nowe wiersze dostają status `propozycja`; zmiana na `zatwierdzone` tylko po sł
 
 Etap zamknięty na prośbę Dawida. Na `main`:
 
-- **Zrobione:** T01–T10 (`done`), poprawka D24, po zamknięciu T12 (D25), T13 — przypinanie pomysłów (D26) i T11 — motyw jasny/ciemny/systemowy i kolor akcentu (D23). Aplikacja działa jako PWA na `https://kokkerstar.github.io/Ideas/`: szybkie dodawanie w oknie „Dodaj”, tablica nowych pomysłów z wyszukiwaniem, tagiem i „Losuj pomysł”, „Historia” (wykorzystane i archiwum), edycja/status/usuwanie w karcie, „Ustawienia” z wyglądem (motyw i 5 akcentów), kopią zapasową JSON (eksport/import z walidacją i potwierdzeniem) i kopiowaniem do schowka (JSON/Markdown).
+- **Zrobione:** T01–T10 (`done`), poprawka D24, po zamknięciu T12 (D25), T13 — przypinanie pomysłów (D26) T11 — motyw jasny/ciemny/systemowy i kolor akcentu (D23), T14 — edycja w oknie (D27) i T15 — ręczna kolejność kart (D28). Aplikacja działa jako PWA na `https://kokkerstar.github.io/Ideas/`: szybkie dodawanie w oknie „Dodaj”, tablica nowych pomysłów z wyszukiwaniem, tagiem i „Losuj pomysł”, „Historia” (wykorzystane i archiwum), edycja w oknie, status/usuwanie w karcie, ręczna kolejność kart (uchwyt: przeciąganie i strzałki), „Ustawienia” z wyglądem (motyw i 5 akcentów), kopią zapasową JSON (eksport/import z walidacją i potwierdzeniem) i kopiowaniem do schowka (JSON/Markdown).
 - **Odłożone:** synchronizacja między urządzeniami (wymaga serwera lub chmury).
-- **Następne (2026-12-19, `approved`):** T14 — edycja w oknie (D27), T15 — ręczna kolejność kart (D28).
-- **Wznowienie:** nowy czat Architekta czyta `AGENTS.md`, ten plik i `docs/tasks/`; zadania do podjęcia: T14, potem T15 (`approved`).
+- **Wznowienie:** nowy czat Architekta czyta `AGENTS.md`, ten plik i `docs/tasks/`; brak zadań `approved`; kolejne zadanie zaczyna się od nowej specyfikacji (`proposed`).
