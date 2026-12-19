@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed
+approved (Dawid, 2026-12-19)
 
 ## Cel
 
@@ -12,6 +12,7 @@ Pomysł może mieć status „W trakcie”. Taka karta zostaje na tablicy obok n
 
 - `PLAN.md` → „Model danych”, D21 (tablica = `new`), D26 (przypinanie), D28 (kolejność), D29 (w tym PR).
 - Status dziś: `IDEA_STATUSES` w `src/domain/idea.ts`, filtr `matchesStatus` w `src/domain/filter.ts`, strefy i `moveIdea` w `src/domain/order.ts`, etykiety `IDEA_STATUS_LABELS` w `src/ui/messages.ts`.
+- Wykonuje Architekt bezpośrednio na prośbę Dawida (jak T13).
 - „Historia” (`HistoryPanel`) zostaje bez zmian: pokazuje tylko `used` i `archived`.
 
 ## Kontrakty
