@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { StrictMode } from 'react';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createIdeaService, createSettingsService } from '../app';
@@ -55,14 +55,14 @@ describe('IdeaCard', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Edytuj: Apka' }));
 
-    const article = screen.getByRole('article');
-    const titleInput = within(article).getByLabelText('Tytuł') as HTMLInputElement;
+    const dialog = screen.getByRole('dialog', { name: 'Edytuj pomysł' });
+    const titleInput = within(dialog).getByLabelText('Tytuł') as HTMLInputElement;
     expect(titleInput.value).toBe('Apka');
     expect(document.activeElement).toBe(titleInput);
 
     await user.clear(titleInput);
     await user.type(titleInput, 'Apka 2');
-    await user.click(within(article).getByRole('button', { name: 'Zapisz zmiany' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Zapisz zmiany' }));
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Apka 2' })).toBeDefined();
     const editButton = screen.getByRole('button', { name: 'Edytuj: Apka 2' });
@@ -76,46 +76,54 @@ describe('IdeaCard', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Edytuj: Apka' }));
 
-    const article = screen.getByRole('article');
-    const titleInput = within(article).getByLabelText('Tytuł') as HTMLInputElement;
+    const dialog = screen.getByRole('dialog', { name: 'Edytuj pomysł' });
+    const titleInput = within(dialog).getByLabelText('Tytuł') as HTMLInputElement;
     await user.clear(titleInput);
-    await user.click(within(article).getByRole('button', { name: 'Zapisz zmiany' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Zapisz zmiany' }));
 
-    expect(await within(article).findByText('Wpisz tytuł pomysłu.')).toBeDefined();
+    expect(await within(dialog).findByText('Wpisz tytuł pomysłu.')).toBeDefined();
     expect(titleInput.getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement).toBe(titleInput);
 
-    await user.click(within(article).getByRole('button', { name: 'Anuluj' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Anuluj' }));
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Apka' })).toBeDefined();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edytuj: Apka' }));
   });
 
-  it('T05-U3 & RF4: Escape in title cancels edit and restores focus; Escape in description stays in edit mode', async () => {
+  it('T14-U3: Escape in description and close button discard changes, skip save, and restore focus', async () => {
     const user = userEvent.setup();
-    const repo = createInMemoryIdeaRepository([
+    const baseRepo = createInMemoryIdeaRepository([
       makeIdea({ id: 'a', title: 'Apka', description: 'Stary opis' }),
     ]);
+    const saveSpy = vi.fn(baseRepo.save);
+    const repo: IdeaRepository = { ...baseRepo, save: saveSpy };
     renderApp(repo);
 
     await user.click(await screen.findByRole('button', { name: 'Edytuj: Apka' }));
 
-    const article = screen.getByRole('article');
-    const descriptionInput = within(article).getByLabelText('Opis') as HTMLTextAreaElement;
+    const dialog = screen.getByRole('dialog', { name: 'Edytuj pomysł' });
+    const titleInput = within(dialog).getByLabelText('Tytuł') as HTMLInputElement;
+    const descriptionInput = within(dialog).getByLabelText('Opis') as HTMLTextAreaElement;
+    await user.type(titleInput, ' zmienione');
     await user.click(descriptionInput);
     await user.type(descriptionInput, ' dopisane');
     await user.keyboard('{Escape}');
 
-    expect(within(article).getByLabelText('Opis')).toBe(descriptionInput);
-    expect(descriptionInput.value).toBe('Stary opis dopisane');
-
-    const titleInput = within(article).getByLabelText('Tytuł') as HTMLInputElement;
-    await user.click(titleInput);
-    await user.type(titleInput, ' zmienione');
-    await user.keyboard('{Escape}');
-
-    expect(await screen.findByRole('heading', { level: 2, name: 'Apka' })).toBeDefined();
+    expect(screen.queryByRole('dialog', { name: 'Edytuj pomysł' })).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: 'Apka' })).toBeDefined();
     expect(screen.getByText('Stary opis')).toBeDefined();
+    expect(saveSpy).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edytuj: Apka' }));
+
+    await user.click(screen.getByRole('button', { name: 'Edytuj: Apka' }));
+    const reopenedDialog = screen.getByRole('dialog', { name: 'Edytuj pomysł' });
+    await user.type(within(reopenedDialog).getByLabelText('Tytuł'), ' znowu');
+    await user.click(within(reopenedDialog).getByRole('button', { name: 'Zamknij' }));
+
+    expect(screen.queryByRole('dialog', { name: 'Edytuj pomysł' })).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: 'Apka' })).toBeDefined();
+    expect(saveSpy).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edytuj: Apka' }));
   });
 
@@ -128,11 +136,11 @@ describe('IdeaCard', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Edytuj: Apka' }));
 
-    const article = screen.getByRole('article');
-    const tagsInput = within(article).getByLabelText('Tagi');
+    const dialog = screen.getByRole('dialog', { name: 'Edytuj pomysł' });
+    const tagsInput = within(dialog).getByLabelText('Tagi');
     await user.type(tagsInput, 'web, Nowy');
-    await user.click(within(article).getByRole('radio', { name: 'Niebo' }));
-    await user.click(within(article).getByRole('button', { name: 'Zapisz zmiany' }));
+    await user.click(within(dialog).getByRole('radio', { name: 'Niebo' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Zapisz zmiany' }));
 
     await waitFor(() => {
       expect(screen.getByRole('article').classList.contains('card--sky')).toBe(true);
@@ -250,18 +258,19 @@ describe('IdeaCard', () => {
       makeIdea({ id: 'a', title: 'Karta A', createdAt: 2 }),
       makeIdea({ id: 'b', title: 'Karta B', createdAt: 1 }),
     ]);
-    renderApp(repo);
+    const { ideaService } = renderApp(repo);
 
     await user.click(await screen.findByRole('button', { name: 'Edytuj: Karta A' }));
-    const articles = screen.getAllByRole('article');
-    const titleInputA = within(articles[0]!).getByLabelText('Tytuł') as HTMLInputElement;
+    const dialog = screen.getByRole('dialog', { name: 'Edytuj pomysł' });
+    const titleInputA = within(dialog).getByLabelText('Tytuł') as HTMLInputElement;
     await user.type(titleInputA, ' w trakcie');
 
-    const statusSelectB = screen.getByLabelText('Status: Karta B') as HTMLSelectElement;
-    await user.selectOptions(statusSelectB, 'used');
+    await act(async () => {
+      await ideaService.update('b', { status: 'used' });
+    });
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Historia' })).toBeDefined();
+      expect(screen.getAllByRole('article')).toHaveLength(1);
     });
 
     expect(titleInputA.value).toBe('Karta A w trakcie');
@@ -324,15 +333,116 @@ describe('IdeaCard', () => {
     renderApp(repo);
 
     await user.click(await screen.findByRole('button', { name: 'Edytuj: Apka' }));
-    const article = screen.getByRole('article');
-    const titleInput = within(article).getByLabelText('Tytuł') as HTMLInputElement;
+    const dialog = screen.getByRole('dialog', { name: 'Edytuj pomysł' });
+    const titleInput = within(dialog).getByLabelText('Tytuł') as HTMLInputElement;
     await user.clear(titleInput);
     await user.type(titleInput, 'Nowy tytuł');
-    await user.click(within(article).getByRole('button', { name: 'Zapisz zmiany' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Zapisz zmiany' }));
 
-    const alert = await within(article).findByRole('alert');
+    const alert = await within(dialog).findByRole('alert');
     expect(alert.textContent).toContain('Nie udało się zapisać zmian. Spróbuj ponownie.');
     expect(titleInput.value).toBe('Nowy tytuł');
+  });
+
+  it('T14-U1: opens Edit dialog with focus on Title while card stays visible in view mode', async () => {
+    const user = userEvent.setup();
+    const repo = createInMemoryIdeaRepository([
+      makeIdea({ id: 'a', title: 'Apka', description: 'Krótki opis' }),
+    ]);
+    renderApp(repo);
+
+    await user.click(await screen.findByRole('button', { name: 'Edytuj: Apka' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Edytuj pomysł' }) as HTMLDialogElement;
+    expect(dialog.open).toBe(true);
+    const titleInput = within(dialog).getByLabelText('Tytuł') as HTMLInputElement;
+    expect(titleInput.value).toBe('Apka');
+    expect(document.activeElement).toBe(titleInput);
+
+    const article = screen.getByRole('article');
+    expect(within(article).getByRole('heading', { level: 2, name: 'Apka' })).toBeDefined();
+    expect(within(article).getByText('Krótki opis', { selector: 'p' })).toBeDefined();
+  });
+
+  it('T14-U2: saves edited title, closes dialog, updates card and repo, and focuses Edit button', async () => {
+    const user = userEvent.setup();
+    const repo = createInMemoryIdeaRepository([makeIdea({ id: 'a', title: 'Apka' })]);
+    renderApp(repo);
+
+    await user.click(await screen.findByRole('button', { name: 'Edytuj: Apka' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Edytuj pomysł' });
+    const titleInput = within(dialog).getByLabelText('Tytuł') as HTMLInputElement;
+    await user.clear(titleInput);
+    await user.type(titleInput, 'Apka 2');
+    await user.click(within(dialog).getByRole('button', { name: 'Zapisz zmiany' }));
+
+    expect(screen.queryByRole('dialog', { name: 'Edytuj pomysł' })).toBeNull();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Apka 2' })).toBeDefined();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edytuj: Apka 2' }));
+    expect((await repo.list())[0]?.title).toBe('Apka 2');
+  });
+
+  it('T14-U4: keeps Edit dialog open with validation error and focus on Title when title is empty', async () => {
+    const user = userEvent.setup();
+    const repo = createInMemoryIdeaRepository([makeIdea({ id: 'a', title: 'Apka' })]);
+    renderApp(repo);
+
+    await user.click(await screen.findByRole('button', { name: 'Edytuj: Apka' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Edytuj pomysł' }) as HTMLDialogElement;
+    const titleInput = within(dialog).getByLabelText('Tytuł') as HTMLInputElement;
+    await user.clear(titleInput);
+    await user.click(within(dialog).getByRole('button', { name: 'Zapisz zmiany' }));
+
+    expect(dialog.open).toBe(true);
+    expect(await within(dialog).findByText('Wpisz tytuł pomysłu.')).toBeDefined();
+    expect(titleInput.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(titleInput);
+  });
+
+  it('T14-U5: keeps Edit dialog open with alert and input value when repo.save rejects', async () => {
+    const user = userEvent.setup();
+    const repo: IdeaRepository = {
+      ...createInMemoryIdeaRepository([makeIdea({ id: 'a', title: 'Apka' })]),
+      save: () => Promise.reject(new Error('storage error')),
+    };
+    renderApp(repo);
+
+    await user.click(await screen.findByRole('button', { name: 'Edytuj: Apka' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Edytuj pomysł' }) as HTMLDialogElement;
+    const titleInput = within(dialog).getByLabelText('Tytuł') as HTMLInputElement;
+    await user.clear(titleInput);
+    await user.type(titleInput, 'Niezapisany tytuł');
+    await user.click(within(dialog).getByRole('button', { name: 'Zapisz zmiany' }));
+
+    expect(dialog.open).toBe(true);
+    const alert = await within(dialog).findByRole('alert');
+    expect(alert.textContent).toContain('Nie udało się zapisać zmian. Spróbuj ponownie.');
+    expect(titleInput.value).toBe('Niezapisany tytuł');
+  });
+
+  it('T14-RF1: focuses board section when saving edit hides card from active search filter', async () => {
+    const user = userEvent.setup();
+    const repo = createInMemoryIdeaRepository([makeIdea({ id: 'a', title: 'Apka' })]);
+    renderApp(repo);
+
+    const searchInput = await screen.findByLabelText('Szukaj');
+    await user.type(searchInput, 'Apka');
+    await user.click(screen.getByRole('button', { name: 'Edytuj: Apka' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Edytuj pomysł' });
+    const titleInput = within(dialog).getByLabelText('Tytuł') as HTMLInputElement;
+    await user.clear(titleInput);
+    await user.type(titleInput, 'Zupełnie inny');
+    await user.click(within(dialog).getByRole('button', { name: 'Zapisz zmiany' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Edytuj pomysł' })).toBeNull();
+      expect(screen.queryAllByRole('article')).toHaveLength(0);
+    });
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Pomysły' }));
   });
 });
 

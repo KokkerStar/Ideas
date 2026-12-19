@@ -19,6 +19,7 @@ export const UI_MESSAGES = {
   historyButton: 'Historia',
   addButton: 'Dodaj pomysł',
   addDialogTitle: 'Nowy pomysł',
+  editDialogTitle: 'Edytuj pomysł',
   historyDialogTitle: 'Historia',
   ideaAddedStatus: 'Dodano pomysł.',
   detailsToggle: 'Dodaj szczegóły',
