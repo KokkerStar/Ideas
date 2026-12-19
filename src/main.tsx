@@ -1,8 +1,13 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createIdeaService } from './app';
-import { createLocalStorageIdeaRepository, subscribeToExternalIdeaChanges } from './storage';
+import { createIdeaService, createSettingsService } from './app';
+import {
+  createLocalStorageIdeaRepository,
+  createLocalStorageSettingsRepository,
+  subscribeToExternalIdeaChanges,
+} from './storage';
 import App from './ui/App';
+import { applyAppearance } from './ui/appearance';
 
 const repo = createLocalStorageIdeaRepository(window.localStorage);
 const ideaService = createIdeaService({
@@ -11,13 +16,18 @@ const ideaService = createIdeaService({
   newId: () => crypto.randomUUID(),
 });
 
+const settingsService = createSettingsService({
+  repo: createLocalStorageSettingsRepository(window.localStorage),
+});
+applyAppearance(settingsService.get(), document.documentElement);
+
 subscribeToExternalIdeaChanges(window, window.localStorage, () => {
   ideaService.refresh();
 });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App ideaService={ideaService} />
+    <App ideaService={ideaService} settingsService={settingsService} />
   </StrictMode>,
 );
 

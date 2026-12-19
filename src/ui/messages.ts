@@ -1,4 +1,11 @@
-import { type BackupError, type IdeaColor, type IdeaError, type IdeaStatus } from '../domain';
+import {
+  type AccentName,
+  type BackupError,
+  type IdeaColor,
+  type IdeaError,
+  type IdeaStatus,
+  type ThemePreference,
+} from '../domain';
 import { type ImportCounts } from '../app';
 
 export const UI_MESSAGES = {
@@ -62,7 +69,25 @@ export const UI_MESSAGES = {
   copyFallbackAlert:
     'Nie udało się skopiować do schowka. Zaznaczyliśmy tekst poniżej — skopiuj go ręcznie (Ctrl+C albo „Kopiuj” w menu).',
   copyFallbackLabel: 'Tekst do skopiowania',
+  appearanceHeading: 'Wygląd',
+  themeLegend: 'Motyw',
+  accentLegend: 'Kolor akcentu',
+  settingsSaveError: 'Nie udało się zapisać ustawień. Zmiana działa do zamknięcia strony.',
 } as const;
+
+export const THEME_LABELS: Record<ThemePreference, string> = {
+  system: 'Systemowy',
+  light: 'Jasny',
+  dark: 'Ciemny',
+};
+
+export const ACCENT_LABELS: Record<AccentName, string> = {
+  granat: 'Granat',
+  zielen: 'Zieleń',
+  sliwka: 'Śliwka',
+  terakota: 'Terakota',
+  grafit: 'Grafit',
+};
 
 export const IDEA_COLOR_LABELS: Record<IdeaColor, string> = {
   sand: 'Piasek',

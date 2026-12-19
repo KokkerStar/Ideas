@@ -5,3 +5,4 @@ export {
   type ImportCounts,
   type ImportPreview,
 } from './ideaService';
+export { createSettingsService, type SettingsService } from './settingsService';

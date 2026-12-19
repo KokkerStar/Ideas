@@ -3,9 +3,13 @@ import { StrictMode } from 'react';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createIdeaService } from '../app';
+import { createIdeaService, createSettingsService } from '../app';
 import { type Idea } from '../domain';
-import { createInMemoryIdeaRepository, type IdeaRepository } from '../storage';
+import {
+  createInMemoryIdeaRepository,
+  createInMemorySettingsRepository,
+  type IdeaRepository,
+} from '../storage';
 import App from './App';
 
 afterEach(cleanup);
@@ -32,7 +36,10 @@ function renderApp(repo: IdeaRepository = createInMemoryIdeaRepository()) {
 
   render(
     <StrictMode>
-      <App ideaService={ideaService} />
+      <App
+        ideaService={ideaService}
+        settingsService={createSettingsService({ repo: createInMemorySettingsRepository() })}
+      />
     </StrictMode>,
   );
 
