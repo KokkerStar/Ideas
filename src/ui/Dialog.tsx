@@ -1,4 +1,12 @@
-import { type JSX, type PointerEvent, type ReactNode, type Ref, useEffect, useRef } from 'react';
+import {
+  type JSX,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useRef,
+} from 'react';
 import { UI_MESSAGES } from './messages';
 
 type DialogProps = {
@@ -8,6 +16,8 @@ type DialogProps = {
   initialFocus?: string;
   title?: string;
   titleRef?: Ref<HTMLHeadingElement>;
+  /** false: klik w tło nie zamyka okna. Domyślnie true (Dodaj, Historia, Ustawienia bez zmian). */
+  closeOnBackdrop?: boolean;
   children: ReactNode;
 };
 
@@ -22,6 +32,7 @@ export function Dialog({
   initialFocus,
   title,
   titleRef,
+  closeOnBackdrop = true,
   children,
 }: DialogProps): JSX.Element {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -65,7 +76,7 @@ export function Dialog({
   }, [open, initialFocus]);
 
   function handlePointerDown(event: PointerEvent<HTMLDialogElement>) {
-    if (event.button > 0) {
+    if (!closeOnBackdrop || event.button > 0) {
       pointerDownOutsideRef.current = false;
       return;
     }
@@ -84,7 +95,7 @@ export function Dialog({
   function handlePointerUp(event: PointerEvent<HTMLDialogElement>) {
     const wasOutside = pointerDownOutsideRef.current;
     pointerDownOutsideRef.current = false;
-    if (!wasOutside || event.button > 0) {
+    if (!closeOnBackdrop || !wasOutside || event.button > 0) {
       return;
     }
     const dialog = dialogRef.current;
@@ -100,6 +111,15 @@ export function Dialog({
     pointerDownOutsideRef.current = false;
   }
 
+  function handleKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
+    if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    onClose();
+  }
+
   return (
     <dialog
       ref={dialogRef}
@@ -108,6 +128,7 @@ export function Dialog({
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerCancel}
+      onKeyDown={handleKeyDown}
     >
       <div className="app-dialog__header">
         {title !== undefined ? (

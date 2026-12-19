@@ -169,4 +169,47 @@ describe('Dialog', () => {
 
     expect(document.activeElement).toBe(screen.getByLabelText('Pole'));
   });
+
+  it('T14-D1: does not call onClose on backdrop click when closeOnBackdrop is false, and calls it by default', () => {
+    const onCloseDisabled = vi.fn();
+    const { container } = render(
+      <StrictMode>
+        <Dialog
+          open={true}
+          onClose={onCloseDisabled}
+          labelledBy="dlg-title"
+          closeOnBackdrop={false}
+        >
+          <h2 id="dlg-title">Okno</h2>
+        </Dialog>
+      </StrictMode>,
+    );
+
+    const dialog = getDialogElement(container);
+    mockDialogRect(dialog);
+
+    fireEvent.pointerDown(dialog, { clientX: 20, clientY: 20, button: 0 });
+    fireEvent.pointerUp(dialog, { clientX: 20, clientY: 20, button: 0 });
+
+    expect(onCloseDisabled).not.toHaveBeenCalled();
+
+    cleanup();
+
+    const onCloseDefault = vi.fn();
+    const defaultView = render(
+      <StrictMode>
+        <Dialog open={true} onClose={onCloseDefault} labelledBy="dlg-title-default">
+          <h2 id="dlg-title-default">Okno domyślne</h2>
+        </Dialog>
+      </StrictMode>,
+    );
+
+    const defaultDialog = getDialogElement(defaultView.container);
+    mockDialogRect(defaultDialog);
+
+    fireEvent.pointerDown(defaultDialog, { clientX: 20, clientY: 20, button: 0 });
+    fireEvent.pointerUp(defaultDialog, { clientX: 20, clientY: 20, button: 0 });
+
+    expect(onCloseDefault).toHaveBeenCalledTimes(1);
+  });
 });

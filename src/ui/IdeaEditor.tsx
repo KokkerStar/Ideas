@@ -70,12 +70,6 @@ export function IdeaEditor({ idea, onSave, onCancel, pending, errors }: IdeaEdit
           className="field-control card-editor__title-input"
           value={title}
           onChange={(event) => setTitle(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape' && !pending) {
-              event.preventDefault();
-              onCancel();
-            }
-          }}
           aria-invalid={titleErrors.length > 0 ? 'true' : undefined}
           aria-describedby={titleErrors.length > 0 ? titleErrorId : undefined}
         />

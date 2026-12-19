@@ -1,4 +1,4 @@
-import { type ChangeEvent, type Ref, useEffect, useId, useRef, useState } from 'react';
+import { type ChangeEvent, type Ref, useId, useLayoutEffect, useRef, useState } from 'react';
 import { IdeaNotFoundError, type IdeaService } from '../app';
 import {
   IDEA_STATUSES,
@@ -7,6 +7,7 @@ import {
   type IdeaPatch,
   type IdeaStatus,
 } from '../domain';
+import { Dialog } from './Dialog';
 import { IdeaEditor } from './IdeaEditor';
 import {
   IDEA_STATUS_LABELS,
@@ -18,7 +19,7 @@ import {
   statusIdeaLabel,
 } from './messages';
 
-type CardMode = 'view' | 'edit' | 'confirmDelete';
+type CardMode = 'view' | 'confirmDelete';
 type CardAlert = 'save' | 'delete' | 'missing' | null;
 
 type IdeaCardProps = {
@@ -39,6 +40,7 @@ export function IdeaCard({
   articleRef,
 }: IdeaCardProps) {
   const [mode, setMode] = useState<CardMode>('view');
+  const [editOpen, setEditOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<IdeaError[]>([]);
   const [alert, setAlert] = useState<CardAlert>(null);
@@ -51,14 +53,15 @@ export function IdeaCard({
 
   const titleId = useId();
   const statusId = useId();
+  const editDialogTitleId = useId();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (mode === 'confirmDelete') {
       cancelDeleteButtonRef.current?.focus();
       return;
     }
 
-    if (mode === 'view' && returnFocusTargetRef.current !== null) {
+    if (mode === 'view' && !editOpen && returnFocusTargetRef.current !== null) {
       const target = returnFocusTargetRef.current;
       returnFocusTargetRef.current = null;
       if (target === 'edit') {
@@ -67,7 +70,7 @@ export function IdeaCard({
         deleteButtonRef.current?.focus();
       }
     }
-  }, [mode]);
+  }, [mode, editOpen]);
 
   const isPinned = idea.pinnedAt !== null;
   const cardClassName = `card card--${idea.color}${idea.status === 'archived' ? ' card--archived' : ''}${isPinned ? ' card--pinned' : ''}${picked ? ' card--picked' : ''}`;
@@ -86,7 +89,7 @@ export function IdeaCard({
     }
     setAlert(null);
     setErrors([]);
-    setMode('edit');
+    setEditOpen(true);
   }
 
   function handleCancelEdit() {
@@ -96,7 +99,7 @@ export function IdeaCard({
     returnFocusTargetRef.current = 'edit';
     setAlert(null);
     setErrors([]);
-    setMode('view');
+    setEditOpen(false);
   }
 
   async function handleSaveEdit(patch: IdeaPatch) {
@@ -116,7 +119,7 @@ export function IdeaCard({
         return;
       }
       returnFocusTargetRef.current = 'edit';
-      setMode('view');
+      setEditOpen(false);
     } catch (error) {
       setAlert(error instanceof IdeaNotFoundError ? 'missing' : 'save');
     } finally {
@@ -199,30 +202,6 @@ export function IdeaCard({
       pendingRef.current = false;
       setPending(false);
     }
-  }
-
-  if (mode === 'edit') {
-    return (
-      <article
-        ref={articleRef}
-        className={cardClassName}
-        tabIndex={picked ? -1 : undefined}
-        aria-label={idea.title}
-      >
-        {alertMessage !== null ? (
-          <p className="card__alert" role="alert">
-            {alertMessage}
-          </p>
-        ) : null}
-        <IdeaEditor
-          idea={idea}
-          onSave={handleSaveEdit}
-          onCancel={handleCancelEdit}
-          pending={pending}
-          errors={errors}
-        />
-      </article>
-    );
   }
 
   if (mode === 'confirmDelete') {
@@ -330,7 +309,7 @@ export function IdeaCard({
         </ul>
       ) : null}
 
-      {alertMessage !== null ? (
+      {!editOpen && alertMessage !== null ? (
         <p className="card__alert" role="alert">
           {alertMessage}
         </p>
@@ -341,6 +320,7 @@ export function IdeaCard({
           ref={editButtonRef}
           type="button"
           className="card__action"
+          aria-haspopup="dialog"
           aria-label={editIdeaLabel(idea.title)}
           disabled={pending}
           onClick={handleStartEdit}
@@ -379,6 +359,30 @@ export function IdeaCard({
           {UI_MESSAGES.deleteButton}
         </button>
       </div>
+
+      {editOpen ? (
+        <Dialog
+          open
+          onClose={handleCancelEdit}
+          labelledBy={editDialogTitleId}
+          title={UI_MESSAGES.editDialogTitle}
+          initialFocus='input[name="title"]'
+          closeOnBackdrop={false}
+        >
+          {alertMessage !== null ? (
+            <p className="card-editor__alert" role="alert">
+              {alertMessage}
+            </p>
+          ) : null}
+          <IdeaEditor
+            idea={idea}
+            onSave={handleSaveEdit}
+            onCancel={handleCancelEdit}
+            pending={pending}
+            errors={errors}
+          />
+        </Dialog>
+      ) : null}
     </article>
   );
 }

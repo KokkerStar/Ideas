@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { StrictMode } from 'react';
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createIdeaService, createSettingsService } from '../app';
@@ -148,32 +148,27 @@ describe('HistoryPanel', () => {
     ).toBeDefined();
   });
 
-  it('T09-H4: preserves open inline card edit draft in History across dialog close and reopen', async () => {
+  it('T14-H1: Escape in edit dialog opened from History closes only edit dialog and restores focus', async () => {
     const user = userEvent.setup();
     const repo = createInMemoryIdeaRepository([
       makeIdea({ id: 'b', title: 'Użyty pomysł', status: 'used', createdAt: 1 }),
     ]);
     renderApp(repo);
 
-    const historyButton = await screen.findByRole('button', { name: 'Historia' });
-    await user.click(historyButton);
+    await user.click(await screen.findByRole('button', { name: 'Historia' }));
 
-    const dialog = screen.getByRole('dialog', { name: 'Historia' }) as HTMLDialogElement;
-    await user.click(within(dialog).getByRole('button', { name: 'Edytuj: Użyty pomysł' }));
+    const historyDialog = screen.getByRole('dialog', { name: 'Historia' }) as HTMLDialogElement;
+    await user.click(within(historyDialog).getByRole('button', { name: 'Edytuj: Użyty pomysł' }));
 
-    const titleInput = within(dialog).getByLabelText('Tytuł') as HTMLInputElement;
-    await user.clear(titleInput);
-    await user.type(titleInput, 'Zmieniony w trakcie');
+    const editDialog = screen.getByRole('dialog', { name: 'Edytuj pomysł' }) as HTMLDialogElement;
+    expect(editDialog.open).toBe(true);
 
-    act(() => {
-      dialog.close();
-    });
-    expect(dialog.open).toBe(false);
+    await user.keyboard('{Escape}');
 
-    await user.click(historyButton);
-    expect(dialog.open).toBe(true);
-    expect((within(dialog).getByLabelText('Tytuł') as HTMLInputElement).value).toBe(
-      'Zmieniony w trakcie',
+    expect(screen.queryByRole('dialog', { name: 'Edytuj pomysł' })).toBeNull();
+    expect(historyDialog.open).toBe(true);
+    expect(document.activeElement).toBe(
+      within(historyDialog).getByRole('button', { name: 'Edytuj: Użyty pomysł' }),
     );
   });
 
