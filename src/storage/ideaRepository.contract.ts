@@ -14,6 +14,7 @@ function makeIdea(overrides: Partial<Idea> = {}): Idea {
     createdAt: 1000,
     updatedAt: 1000,
     pinnedAt: null,
+    rank: null,
     ...overrides,
   };
 }

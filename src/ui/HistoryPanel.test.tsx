@@ -23,6 +23,7 @@ function makeIdea(overrides: Partial<Idea> & Pick<Idea, 'id' | 'title'>): Idea {
     createdAt: 1,
     updatedAt: 1,
     pinnedAt: null,
+    rank: null,
     ...overrides,
   };
 }

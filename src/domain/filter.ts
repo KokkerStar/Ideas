@@ -1,4 +1,5 @@
 import { type Idea, type IdeaStatus } from './idea';
+import { sortForBoard } from './order';
 
 export const STATUS_FILTERS = ['active', 'new', 'used', 'archived', 'all'] as const;
 export type StatusFilter = (typeof STATUS_FILTERS)[number];
@@ -68,19 +69,9 @@ export function matchesFilter(idea: Idea, filter: IdeaFilter): boolean {
   return matchesIdeaWithWords(idea, filter, tokenizeQuery(filter.query));
 }
 
-/** Kolejność tablicy (D26): przypięte (pinnedAt malejąco), potem pozostałe w kolejności wejścia. */
-function orderForBoard(ideas: Idea[]): Idea[] {
-  const pinned = ideas.filter((idea) => idea.pinnedAt !== null);
-  if (pinned.length === 0) {
-    return ideas;
-  }
-  pinned.sort((a, b) => (b.pinnedAt ?? 0) - (a.pinnedAt ?? 0));
-  return [...pinned, ...ideas.filter((idea) => idea.pinnedAt === null)];
-}
-
 export function filterIdeas(ideas: readonly Idea[], filter: IdeaFilter): Idea[] {
   const queryWords = tokenizeQuery(filter.query);
-  return orderForBoard(ideas.filter((idea) => matchesIdeaWithWords(idea, filter, queryWords)));
+  return sortForBoard(ideas.filter((idea) => matchesIdeaWithWords(idea, filter, queryWords)));
 }
 
 export function isDefaultFilter(filter: IdeaFilter): boolean {

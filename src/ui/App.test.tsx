@@ -22,6 +22,7 @@ function makeIdea(overrides: Partial<Idea> & Pick<Idea, 'id' | 'title' | 'create
     status: 'new',
     updatedAt: overrides.createdAt,
     pinnedAt: null,
+    rank: null,
     ...overrides,
   };
 }
@@ -341,5 +342,43 @@ describe('App', () => {
     await user.click(openButton);
 
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('T15-U5: preserves manual card order after remounting App on the same repository', async () => {
+    const user = userEvent.setup();
+    const repo = createInMemoryIdeaRepository([
+      makeIdea({ id: 'a', title: 'Pierwszy', createdAt: 3 }),
+      makeIdea({ id: 'b', title: 'Drugi', createdAt: 2 }),
+      makeIdea({ id: 'c', title: 'Trzeci', createdAt: 1 }),
+    ]);
+
+    renderApp(repo);
+    const boardBefore = await screen.findByRole('region', { name: 'Pomysły' });
+    expect(
+      within(boardBefore)
+        .getAllByRole('heading', { level: 2 })
+        .map((h) => h.textContent),
+    ).toEqual(['Pierwszy', 'Drugi', 'Trzeci']);
+
+    screen.getByRole('button', { name: 'Zmień kolejność: Trzeci' }).focus();
+    await user.keyboard('{Home}');
+
+    await waitFor(() => {
+      expect(
+        within(boardBefore)
+          .getAllByRole('heading', { level: 2 })
+          .map((h) => h.textContent),
+      ).toEqual(['Trzeci', 'Pierwszy', 'Drugi']);
+    });
+
+    cleanup();
+    renderApp(repo);
+
+    const boardAfter = await screen.findByRole('region', { name: 'Pomysły' });
+    expect(
+      within(boardAfter)
+        .getAllByRole('heading', { level: 2 })
+        .map((h) => h.textContent),
+    ).toEqual(['Trzeci', 'Pierwszy', 'Drugi']);
   });
 });

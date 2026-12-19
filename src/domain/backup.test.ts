@@ -21,6 +21,7 @@ function makeIdea(overrides: Partial<Idea> = {}): Idea {
     createdAt: 100,
     updatedAt: 100,
     pinnedAt: null,
+    rank: null,
     ...overrides,
   };
 }
@@ -169,6 +170,7 @@ describe('backup domain', () => {
         'createdAt',
         'updatedAt',
         'pinnedAt',
+        'rank',
       ]);
     }
   });
@@ -219,5 +221,24 @@ describe('backup pinnedAt (T13)', () => {
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     expect(parsed.backup.ideas.map((idea) => idea.pinnedAt)).toEqual([null, 77]);
+  });
+});
+
+describe('backup rank (T15)', () => {
+  it('T15-D11: parses old backups without rank as null and preserves rank when present', () => {
+    const legacy = makeIdea({ id: 'old' }) as Record<string, unknown>;
+    delete legacy.rank;
+    const ranked = makeIdea({ id: 'ranked', rank: 42.5 });
+    const parsed = parseBackup(
+      JSON.stringify({
+        format: 'ideas-backup',
+        version: 1,
+        exportedAt: 1,
+        ideas: [legacy, ranked],
+      }),
+    );
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.backup.ideas.map((idea) => idea.rank)).toEqual([null, 42.5]);
   });
 });

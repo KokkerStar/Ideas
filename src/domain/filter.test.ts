@@ -19,6 +19,7 @@ function makeIdea(overrides: Partial<Idea> & Pick<Idea, 'id' | 'title'>): Idea {
     createdAt: 1000,
     updatedAt: 1000,
     pinnedAt: null,
+    rank: null,
     ...overrides,
   };
 }
@@ -151,6 +152,20 @@ describe('board order with pins (T13)', () => {
       'b',
       'a',
       'd',
+    ]);
+  });
+
+  it('T15-D11: filterIdeas sorts matching ideas using sortForBoard (pins then rank ?? createdAt)', () => {
+    const a = makeIdea({ id: 'a', title: 'A', createdAt: 3 });
+    const b = makeIdea({ id: 'b', title: 'B', createdAt: 2, rank: 10 });
+    const c = makeIdea({ id: 'c', title: 'C', createdAt: 1, pinnedAt: 5 });
+    const d = makeIdea({ id: 'd', title: 'D', createdAt: 4 });
+
+    expect(filterIdeas([a, b, c, d], DEFAULT_IDEA_FILTER).map((idea) => idea.id)).toEqual([
+      'c',
+      'b',
+      'd',
+      'a',
     ]);
   });
 });

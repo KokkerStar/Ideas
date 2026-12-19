@@ -74,6 +74,8 @@ export const UI_MESSAGES = {
   themeLegend: 'Motyw',
   accentLegend: 'Kolor akcentu',
   settingsSaveError: 'Nie udało się zapisać ustawień. Zmiana działa do zamknięcia strony.',
+  reorderHandleTitle: 'Przeciągnij albo użyj strzałek',
+  reorderHint: 'Przeciągnij albo użyj strzałek.',
 } as const;
 
 export const THEME_LABELS: Record<ThemePreference, string> = {
@@ -200,4 +202,12 @@ export function copySuccessMessage(count: number, format: 'json' | 'markdown'): 
 
 export function pinIdeaLabel(title: string, pinned: boolean): string {
   return `${pinned ? 'Odepnij' : 'Przypnij'}: ${title}`;
+}
+
+export function reorderHandleLabel(title: string): string {
+  return `Zmień kolejność: ${title}`;
+}
+
+export function movedStatus(title: string, position: number, total: number): string {
+  return `Przeniesiono: ${title}, miejsce ${position} z ${total}.`;
 }

@@ -54,6 +54,7 @@ function makeIdea(overrides: Partial<Idea> = {}): Idea {
     createdAt: 1000,
     updatedAt: 1000,
     pinnedAt: null,
+    rank: null,
     ...overrides,
   };
 }
@@ -255,5 +256,19 @@ describe('legacy records (T13)', () => {
       ideas: { pinnedAt: unknown }[];
     };
     expect(raw.ideas[0]!.pinnedAt).toBe(5);
+  });
+});
+
+describe('legacy records (T15)', () => {
+  it('T15-R1: reads stored ideas.v1 records without rank as rank: null', async () => {
+    const storage = new MemoryStorage();
+    const legacy = makeIdea({ id: 'legacy-rank' }) as Record<string, unknown>;
+    delete legacy.rank;
+    storage.setItem(IDEAS_STORAGE_KEY, JSON.stringify({ version: 1, ideas: [legacy] }));
+    const repo = createLocalStorageIdeaRepository(storage);
+
+    const ideas = await repo.list();
+    expect(ideas).toHaveLength(1);
+    expect(ideas[0]!.rank).toBeNull();
   });
 });

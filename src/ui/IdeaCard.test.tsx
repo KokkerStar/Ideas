@@ -23,6 +23,7 @@ function makeIdea(overrides: Partial<Idea> & Pick<Idea, 'id' | 'title'>): Idea {
     createdAt: 1,
     updatedAt: 1,
     pinnedAt: null,
+    rank: null,
     ...overrides,
   };
 }
@@ -504,5 +505,107 @@ describe('pin button (T13)', () => {
     const dialog = screen.getByRole('dialog', { name: 'Historia' });
     expect(within(dialog).getByRole('article')).toBeDefined();
     expect(within(dialog).queryByRole('button', { name: /^(Przypnij|Odepnij):/ })).toBeNull();
+  });
+});
+
+describe('manual reorder handle and keyboard (T15)', () => {
+  function boardTitles(): string[] {
+    const board = screen.getByRole('region', { name: 'Pomysły' });
+    return within(board)
+      .getAllByRole('article')
+      .map((article) => within(article).getByRole('heading', { level: 2 }).textContent ?? '');
+  }
+
+  it('T15-U1: ArrowUp on handle moves card up, keeps focus on handle, and announces new position', async () => {
+    const user = userEvent.setup();
+    renderApp(
+      createInMemoryIdeaRepository([
+        makeIdea({ id: 'a', title: 'A', createdAt: 3 }),
+        makeIdea({ id: 'b', title: 'B', createdAt: 2 }),
+        makeIdea({ id: 'c', title: 'C', createdAt: 1 }),
+      ]),
+    );
+
+    expect((await screen.findAllByRole('article')).length).toBe(3);
+    expect(boardTitles()).toEqual(['A', 'B', 'C']);
+
+    const handleC = screen.getByRole('button', { name: 'Zmień kolejność: C' });
+    handleC.focus();
+    await user.keyboard('{ArrowUp}');
+
+    await waitFor(() => {
+      expect(boardTitles()).toEqual(['A', 'C', 'B']);
+    });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Zmień kolejność: C' }));
+    const statuses = screen.getAllByRole('status');
+    expect(statuses.some((el) => el.textContent === 'Przeniesiono: C, miejsce 2 z 3.')).toBe(true);
+  });
+
+  it('T15-U2: Home moves card to first and End moves card to last while keeping focus on handle', async () => {
+    const user = userEvent.setup();
+    renderApp(
+      createInMemoryIdeaRepository([
+        makeIdea({ id: 'a', title: 'A', createdAt: 3 }),
+        makeIdea({ id: 'b', title: 'B', createdAt: 2 }),
+        makeIdea({ id: 'c', title: 'C', createdAt: 1 }),
+      ]),
+    );
+
+    expect((await screen.findAllByRole('article')).length).toBe(3);
+
+    screen.getByRole('button', { name: 'Zmień kolejność: C' }).focus();
+    await user.keyboard('{Home}');
+
+    await waitFor(() => {
+      expect(boardTitles()).toEqual(['C', 'A', 'B']);
+    });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Zmień kolejność: C' }));
+
+    await user.keyboard('{End}');
+
+    await waitFor(() => {
+      expect(boardTitles()).toEqual(['A', 'B', 'C']);
+    });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Zmień kolejność: C' }));
+  });
+
+  it('T15-U3: ArrowUp on first unpinned card below pinned zone does nothing and skips saveMany', async () => {
+    const user = userEvent.setup();
+    const baseRepo = createInMemoryIdeaRepository([
+      makeIdea({ id: 'p', title: 'P', createdAt: 1, pinnedAt: 50 }),
+      makeIdea({ id: 'a', title: 'A', createdAt: 3 }),
+      makeIdea({ id: 'b', title: 'B', createdAt: 2 }),
+    ]);
+    const saveManySpy = vi.fn(baseRepo.saveMany);
+    renderApp({ ...baseRepo, saveMany: saveManySpy });
+
+    expect((await screen.findAllByRole('article')).length).toBe(3);
+    expect(boardTitles()).toEqual(['P', 'A', 'B']);
+
+    screen.getByRole('button', { name: 'Zmień kolejność: A' }).focus();
+    await user.keyboard('{ArrowUp}');
+
+    expect(boardTitles()).toEqual(['P', 'A', 'B']);
+    expect(saveManySpy).not.toHaveBeenCalled();
+    const statuses = screen.queryAllByRole('status');
+    expect(statuses.some((el) => el.textContent?.includes('Przeniesiono:'))).toBe(false);
+  });
+
+  it('T15-U4: hides reorder handle in History and on a board with only one visible card', async () => {
+    const user = userEvent.setup();
+    renderApp(
+      createInMemoryIdeaRepository([
+        makeIdea({ id: 'n', title: 'Jedyny', createdAt: 2 }),
+        makeIdea({ id: 'u', title: 'Użyty', status: 'used', createdAt: 1 }),
+      ]),
+    );
+
+    expect((await screen.findAllByRole('article')).length).toBe(1);
+    expect(screen.queryByRole('button', { name: /^Zmień kolejność:/ })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Historia' }));
+    const dialog = screen.getByRole('dialog', { name: 'Historia' });
+    expect(within(dialog).getByRole('article')).toBeDefined();
+    expect(within(dialog).queryByRole('button', { name: /^Zmień kolejność:/ })).toBeNull();
   });
 });

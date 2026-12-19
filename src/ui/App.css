@@ -849,6 +849,10 @@ textarea:focus-visible {
   color: var(--error);
 }
 
+.board-alert--inline {
+  margin-bottom: 1rem;
+}
+
 .board-alert__text {
   margin: 0;
   font-size: 0.9375rem;
@@ -856,6 +860,13 @@ textarea:focus-visible {
 }
 
 /* Board grid and cards */
+
+body.is-dragging {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grabbing;
+}
 
 .board-grid {
   list-style: none;
@@ -869,6 +880,24 @@ textarea:focus-visible {
 
 .board-grid__item {
   min-width: 0;
+  border-radius: var(--card-radius);
+}
+
+.board-grid__item--dragging {
+  position: relative;
+  z-index: 20;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.board-grid__item--dragging .card {
+  box-shadow: 0 14px 32px color-mix(in srgb, var(--shadow-color) 24%, transparent);
+  opacity: 0.96;
+}
+
+.board-grid__item--drop-target {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
 }
 
 .card {
@@ -969,6 +998,14 @@ textarea:focus-visible {
   overflow-wrap: anywhere;
 }
 
+.card__header-actions {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  margin: -0.5rem -0.5rem -0.5rem 0;
+}
+
+.card__reorder,
 .card__pin {
   appearance: none;
   flex: 0 0 auto;
@@ -977,18 +1014,30 @@ textarea:focus-visible {
   justify-content: center;
   width: 2.5rem;
   height: 2.5rem;
-  margin: -0.5rem -0.5rem -0.5rem 0;
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--text-muted);
-  cursor: pointer;
-  touch-action: manipulation;
   transition:
     background-color 140ms ease,
     color 140ms ease;
 }
 
+.card__reorder {
+  cursor: grab;
+  touch-action: none;
+}
+
+.card__reorder:active:not(:disabled) {
+  cursor: grabbing;
+}
+
+.card__pin {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.card__reorder:hover:not(:disabled),
 .card__pin:hover:not(:disabled) {
   background-color: var(--surface-subtle);
   color: var(--text-primary);
@@ -998,6 +1047,7 @@ textarea:focus-visible {
   color: var(--accent);
 }
 
+.card__reorder:disabled,
 .card__pin:disabled {
   cursor: progress;
   opacity: 0.6;
@@ -1748,6 +1798,8 @@ dialog.app-dialog:has(dialog.app-dialog[open]) {
 
 @media (prefers-reduced-motion: reduce) {
   .appearance-option,
+  .board-grid__item,
+  .card__reorder,
   .card__pin,
   .app-header__add,
   .app-header__history,

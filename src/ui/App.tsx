@@ -8,13 +8,18 @@ import {
   useRef,
   useState,
 } from 'react';
-import { type IdeaService, type SettingsService } from '../app';
+import { IdeaNotFoundError, type IdeaService, type SettingsService } from '../app';
 import {
   DEFAULT_IDEA_FILTER,
   filterIdeas,
+  isSameBoardZone,
   pickRandomIdea,
+  targetForDrop,
+  targetForStep,
   type Idea,
   type IdeaFilter,
+  type MoveStep,
+  type MoveTarget,
 } from '../domain';
 import { Dialog } from './Dialog';
 import { FilterBar } from './FilterBar';
@@ -23,7 +28,8 @@ import { IdeaCard } from './IdeaCard';
 import { QuickAdd } from './QuickAdd';
 import { SettingsPanel } from './SettingsPanel';
 import { applyAppearance } from './appearance';
-import { UI_MESSAGES } from './messages';
+import { UI_MESSAGES, movedStatus } from './messages';
+import { useBoardDrag } from './useBoardDrag';
 import { useIdeas } from './useIdeas';
 import { useSettings } from './useSettings';
 import './App.css';
@@ -62,9 +68,12 @@ export default function App({ ideaService, settingsService }: AppProps) {
   const [picked, setPicked] = useState<{ id: string; seq: number } | null>(null);
   const [openPanel, setOpenPanel] = useState<OpenPanel>(null);
   const [addedStatusVisible, setAddedStatusVisible] = useState(false);
+  const [reorderStatus, setReorderStatus] = useState('');
+  const [reorderError, setReorderError] = useState<string | null>(null);
 
   const boardSectionRef = useRef<HTMLElement>(null);
   const boardHadFocusRef = useRef(false);
+  const pendingHandleFocusRef = useRef<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const pickedArticleRef = useRef<HTMLElement>(null);
   const historyHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -94,6 +103,21 @@ export default function App({ ideaService, settingsService }: AppProps) {
       pickedArticleRef.current?.focus();
     }
   }, [pickedSeq]);
+
+  useLayoutEffect(() => {
+    const targetId = pendingHandleFocusRef.current;
+    if (targetId === null) {
+      return;
+    }
+    pendingHandleFocusRef.current = null;
+    const escapedId =
+      typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+        ? CSS.escape(targetId)
+        : targetId.replace(/["\\]/g, '\\$&');
+    boardSectionRef.current
+      ?.querySelector<HTMLButtonElement>(`[data-reorder-handle="${escapedId}"]`)
+      ?.focus();
+  }, [visibleIdeas]);
 
   useLayoutEffect(() => {
     const section = boardSectionRef.current;
@@ -177,6 +201,84 @@ export default function App({ ideaService, settingsService }: AppProps) {
     setPicked((current) => ({ id: next.id, seq: (current?.seq ?? 0) + 1 }));
   }, [visibleIdeas, activePickedId]);
 
+  const performMove = useCallback(
+    async (idea: Idea, target: MoveTarget) => {
+      setReorderError(null);
+      const anchorId = 'before' in target ? target.before : target.after;
+      const without = visibleIdeas.filter((item) => item.id !== idea.id);
+      const anchorIndex = without.findIndex((item) => item.id === anchorId);
+      const nextPosition = ('before' in target ? anchorIndex : anchorIndex + 1) + 1;
+      const total = visibleIdeas.length;
+
+      try {
+        const moved = await ideaService.move(idea.id, target);
+        if (!moved) {
+          return;
+        }
+        pendingHandleFocusRef.current = idea.id;
+        setReorderStatus(movedStatus(idea.title, nextPosition, total));
+      } catch (error) {
+        pendingHandleFocusRef.current = null;
+        setReorderError(
+          error instanceof IdeaNotFoundError ? UI_MESSAGES.notFoundError : UI_MESSAGES.updateError,
+        );
+      }
+    },
+    [ideaService, visibleIdeas],
+  );
+
+  const handleKeyStep = useCallback(
+    (id: string, step: MoveStep) => {
+      const idea = visibleIdeas.find((item) => item.id === id);
+      if (idea === undefined) {
+        return;
+      }
+      const zoneIds = visibleIdeas
+        .filter((item) => isSameBoardZone(item, idea))
+        .map((item) => item.id);
+      const target = targetForStep(zoneIds, id, step);
+      if (target === null) {
+        return;
+      }
+      void performMove(idea, target);
+    },
+    [performMove, visibleIdeas],
+  );
+
+  const canDropIdea = useCallback(
+    (draggedId: string, overId: string) => {
+      const dragged = visibleIdeas.find((item) => item.id === draggedId);
+      const over = visibleIdeas.find((item) => item.id === overId);
+      return dragged !== undefined && over !== undefined && isSameBoardZone(dragged, over);
+    },
+    [visibleIdeas],
+  );
+
+  const handleDropIdea = useCallback(
+    (draggedId: string, overId: string) => {
+      const dragged = visibleIdeas.find((item) => item.id === draggedId);
+      if (dragged === undefined) {
+        return;
+      }
+      const zoneIds = visibleIdeas
+        .filter((item) => isSameBoardZone(item, dragged))
+        .map((item) => item.id);
+      const target = targetForDrop(zoneIds, draggedId, overId);
+      if (target === null) {
+        return;
+      }
+      void performMove(dragged, target);
+    },
+    [performMove, visibleIdeas],
+  );
+
+  const { draggingId, overId, gridProps, offset } = useBoardDrag({
+    canDrop: canDropIdea,
+    onDrop: handleDropIdea,
+  });
+
+  const showReorderHandles = visibleIdeas.length >= 2;
+
   return (
     <main className="app">
       <header className="app-header">
@@ -226,10 +328,18 @@ export default function App({ ideaService, settingsService }: AppProps) {
         </div>
       ) : (
         <>
+          <p className="visually-hidden" role="status">
+            {reorderStatus}
+          </p>
           {addedStatusVisible ? (
             <p className="app-status" role="status">
               {UI_MESSAGES.ideaAddedStatus}
             </p>
+          ) : null}
+          {reorderError !== null ? (
+            <div className="board-alert board-alert--inline" role="alert">
+              <p className="board-alert__text">{reorderError}</p>
+            </div>
           ) : null}
           {newIdeasCount > 0 ? (
             <FilterBar
@@ -262,11 +372,23 @@ export default function App({ ideaService, settingsService }: AppProps) {
                 </button>
               </div>
             ) : (
-              <ul className="board-grid">
+              <ul className="board-grid" {...gridProps}>
                 {visibleIdeas.map((idea) => {
                   const isPicked = activePickedId === idea.id;
+                  const isDragging = draggingId === idea.id;
+                  const isDropTarget = overId === idea.id;
+                  const itemClassName = `board-grid__item${isDragging ? ' board-grid__item--dragging' : ''}${isDropTarget ? ' board-grid__item--drop-target' : ''}`;
                   return (
-                    <li key={idea.id} className="board-grid__item">
+                    <li
+                      key={idea.id}
+                      className={itemClassName}
+                      data-idea-id={idea.id}
+                      style={
+                        isDragging
+                          ? { transform: `translate3d(${offset.x}px, ${offset.y}px, 0)` }
+                          : undefined
+                      }
+                    >
                       <IdeaCard
                         idea={idea}
                         ideaService={ideaService}
@@ -274,6 +396,10 @@ export default function App({ ideaService, settingsService }: AppProps) {
                         onTagSelect={handleTagSelect}
                         picked={isPicked}
                         articleRef={isPicked ? pickedArticleRef : undefined}
+                        reorder={{
+                          showHandle: showReorderHandles,
+                          onKeyStep: (step) => handleKeyStep(idea.id, step),
+                        }}
                       />
                     </li>
                   );
