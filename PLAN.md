@@ -37,7 +37,7 @@ Kierunek zależności: `ui → app → domain`, `app → storage`. `domain` nie 
 ## Model danych [zatwierdzone]
 
 ```ts
-type IdeaStatus = 'new' | 'used' | 'archived';
+type IdeaStatus = 'new' | 'inProgress' | 'used' | 'archived'; // tablica = new + inProgress (D29)
 
 type IdeaColor = 'sand' | 'rose' | 'peach' | 'lemon' | 'mint' | 'sky' | 'lavender' | 'stone';
 
@@ -110,6 +110,7 @@ type AppSettings = {    // preferencje wyglądu urządzenia (D23), osobny klucz 
 | T13 | Przypinanie pomysłów na górze tablicy (`pinnedAt`) | T12 |
 | T14 | Edycja pomysłu w oknie „Edytuj pomysł” zamiast w karcie | T13 |
 | T15 | Ręczna kolejność kart: przeciąganie uchwytu (mysz, dotyk) i strzałki (`rank`) | T14 |
+| T16 | Status „W trakcie” (karta zostaje na tablicy z etykietą) | T15 |
 
 Podział sprawdzony skillem `writing-plans` („Task Right-Sizing”): każde zadanie kończy się samodzielnie testowalnym efektem, a logika domeny trafia do zadania, które jej używa (filtr i losowanie w T06, format kopii w T07). T05–T07 zależą tylko od T04, więc ich kolejność można zmienić.
 
@@ -163,6 +164,7 @@ Nowe wiersze dostają status `propozycja`; zmiana na `zatwierdzone` tylko po sł
 | 2026-12-18 | D26. T13: `Idea.pinnedAt: number \| null` (wstecznie zgodnie: brak pola = `null`, schemat storage i kopii zostaje `1`); przypięte `new` na górze tablicy, ostatnio przypięty pierwszy; zmiana statusu na `used`/`archived` zdejmuje przypięcie; przypięcie zmienia `updatedAt` (przenosi się importem, D8); przycisk z pinezką w nagłówku karty tylko na tablicy; ręczna kolejność kart osobno, później | zatwierdzone |
 | 2026-12-19 | D27. T14: „Edytuj” otwiera okno `Dialog` „Edytuj pomysł” z formularzem `IdeaEditor` (zastępuje edycję w karcie z D16; status i usuwanie zostają na karcie); okno renderowane wewnątrz karty, także nad „Historią”; „Anuluj”, ✕ i Escape z każdego pola zamykają bez zapisu; klik w tło nie zamyka okna edycji (nowy prop `Dialog.closeOnBackdrop`), żeby przypadkowe dotknięcie nie gubiło tekstu | zatwierdzone |
 | 2026-12-19 | D28. T15: ręczna kolejność przez pole `Idea.rank: number \| null` (wstecznie zgodne, schemat storage i kopii zostaje `1`); tablica ma dwie strefy: przypięte (kolejność w `pinnedAt`) i zwykłe (`rank ?? createdAt`), karta przesuwa się w swojej strefie, do przypiętych trafia pinezką; przeniesienie zmienia klucz jednej karty (środek między sąsiadami, przenumerowanie strefy przy braku miejsca) i `updatedAt` (import przenosi kolejność, D8); uchwyt na karcie tablicy: przeciąganie Pointer Events bez bibliotek (mysz, dotyk, autoprzewijanie) i strzałki/Home/End z klawiatury; nowy pomysł na górze zwykłych; synchronizacja z serwerem nadal poza zakresem | zatwierdzone |
+| 2026-12-19 | D29. T16: nowy status `inProgress` („W trakcie”) między `new` i `used`; tablica pokazuje `new` + `inProgress` (zmienia D21), obie dzielą strefy przypiętych i zwykłych (D26, D28) i można je przesuwać między sobą; karta `inProgress` ma etykietę statusu, kolor karty bez zmian; „Historia” dalej `used` + `archived`; schemat storage i kopii zostaje `1` (stare dane poprawne, nowsza kopia nie wczyta się w starszej wersji) | propozycja |
 
 ## Zamknięcie etapu (2026-12-18)
 
@@ -170,4 +172,4 @@ Etap zamknięty na prośbę Dawida. Na `main`:
 
 - **Zrobione:** T01–T10 (`done`), poprawka D24, po zamknięciu T12 (D25), T13 — przypinanie pomysłów (D26) T11 — motyw jasny/ciemny/systemowy i kolor akcentu (D23), T14 — edycja w oknie (D27) i T15 — ręczna kolejność kart (D28). Aplikacja działa jako PWA na `https://kokkerstar.github.io/Ideas/`: szybkie dodawanie w oknie „Dodaj”, tablica nowych pomysłów z wyszukiwaniem, tagiem i „Losuj pomysł”, „Historia” (wykorzystane i archiwum), edycja w oknie, status/usuwanie w karcie, ręczna kolejność kart (uchwyt: przeciąganie i strzałki), „Ustawienia” z wyglądem (motyw i 5 akcentów), kopią zapasową JSON (eksport/import z walidacją i potwierdzeniem) i kopiowaniem do schowka (JSON/Markdown).
 - **Odłożone:** synchronizacja między urządzeniami (wymaga serwera lub chmury).
-- **Wznowienie:** nowy czat Architekta czyta `AGENTS.md`, ten plik i `docs/tasks/`; brak zadań `approved`; kolejne zadanie zaczyna się od nowej specyfikacji (`proposed`).
+- **Wznowienie:** nowy czat Architekta czyta `AGENTS.md`, ten plik i `docs/tasks/`; T16 — status „W trakcie” (`proposed`, czeka na akceptację Dawida).
