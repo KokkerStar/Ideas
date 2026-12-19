@@ -2,7 +2,7 @@
 
 ## Status
 
-approved (Dawid, 2026-12-19)
+done (PR #39 spec, PR #40 wdrożenie przez Architekta, 2026-12-19)
 
 ## Cel
 
