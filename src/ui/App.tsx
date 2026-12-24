@@ -67,7 +67,8 @@ export default function App({ ideaService, settingsService }: AppProps) {
   const ideasState = useIdeas(ideaService);
   const settings = useSettings(settingsService);
   const [filter, setFilter] = useState<IdeaFilter>(DEFAULT_IDEA_FILTER);
-  const [picked, setPicked] = useState<{ id: string; seq: number } | null>(null);
+  /** Zamknięte losowanie (`open: false`) pamięta kartę, żeby następne jej nie powtórzyło. */
+  const [picked, setPicked] = useState<{ id: string; seq: number; open: boolean } | null>(null);
   const [openPanel, setOpenPanel] = useState<OpenPanel>(null);
   const [addedStatusVisible, setAddedStatusVisible] = useState(false);
   const [reorderStatus, setReorderStatus] = useState('');
@@ -82,6 +83,7 @@ export default function App({ ideaService, settingsService }: AppProps) {
   const historyButtonRef = useRef<HTMLButtonElement>(null);
   const settingsButtonRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const pickButtonRef = useRef<HTMLButtonElement>(null);
   const pickedArticleRef = useRef<HTMLElement>(null);
   const historyHeadingRef = useRef<HTMLHeadingElement>(null);
 
@@ -97,8 +99,9 @@ export default function App({ ideaService, settingsService }: AppProps) {
 
   const visibleIdeas = useMemo(() => filterIdeas(ideas, filter), [ideas, filter]);
   const pickedIdea =
-    picked !== null ? (visibleIdeas.find((idea) => idea.id === picked.id) ?? null) : null;
+    picked?.open === true ? (visibleIdeas.find((idea) => idea.id === picked.id) ?? null) : null;
   const activePickedId = pickedIdea?.id ?? null;
+  const lastPickedId = picked?.id ?? null;
   const pickedSeq = picked?.seq ?? 0;
 
   useLayoutEffect(() => {
@@ -211,13 +214,26 @@ export default function App({ ideaService, settingsService }: AppProps) {
   }, []);
 
   const handlePick = useCallback(() => {
-    const next = pickRandomIdea(visibleIdeas, activePickedId, Math.random);
+    const next = pickRandomIdea(visibleIdeas, lastPickedId, Math.random);
     if (next === null) {
       setPicked(null);
       return;
     }
-    setPicked((current) => ({ id: next.id, seq: (current?.seq ?? 0) + 1 }));
-  }, [visibleIdeas, activePickedId]);
+    setPicked((current) => ({ id: next.id, seq: (current?.seq ?? 0) + 1, open: true }));
+  }, [visibleIdeas, lastPickedId]);
+
+  const handleClosePick = useCallback(() => {
+    const active = document.activeElement;
+    if (
+      active === null ||
+      active === document.body ||
+      pickedArticleRef.current?.contains(active) === true
+    ) {
+      // Zanim × zniknie z drzewa; bez przewijania, bo karta może leżeć daleko od przycisku.
+      pickButtonRef.current?.focus({ preventScroll: true });
+    }
+    setPicked((current) => (current === null ? null : { ...current, open: false }));
+  }, []);
 
   const performMove = useCallback(
     async (idea: Idea, target: MoveTarget, source: 'keyboard' | 'pointer') => {
@@ -296,6 +312,30 @@ export default function App({ ideaService, settingsService }: AppProps) {
     onDrop: handleDropIdea,
   });
 
+  // Esc w trakcie przeciągania należy do useBoardDrag, którego nasłuch rejestruje się później.
+  const escapeClosesPick = activePickedId !== null && draggingId === null;
+  useEffect(() => {
+    if (!escapeClosesPick) {
+      return;
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) {
+        return;
+      }
+      const isFormField =
+        event.target instanceof Element && event.target.closest('input, textarea, select') !== null;
+      if (isFormField || document.querySelector('dialog[open]') !== null) {
+        return;
+      }
+      event.preventDefault();
+      handleClosePick();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [escapeClosesPick, handleClosePick]);
+
   const showReorderHandles = visibleIdeas.length >= 2;
 
   return (
@@ -372,6 +412,7 @@ export default function App({ ideaService, settingsService }: AppProps) {
               onPick={handlePick}
               pickedTitle={pickedIdea?.title ?? null}
               searchInputRef={searchInputRef}
+              pickButtonRef={pickButtonRef}
             />
           ) : null}
           <section
@@ -407,7 +448,14 @@ export default function App({ ideaService, settingsService }: AppProps) {
                         ideaService={ideaService}
                         onDeleted={handleIdeaDeleted}
                         onTagSelect={handleTagSelect}
-                        picked={isPicked}
+                        pick={
+                          isPicked
+                            ? {
+                                onClose: handleClosePick,
+                                onPickAgain: visibleIdeas.length >= 2 ? handlePick : undefined,
+                              }
+                            : undefined
+                        }
                         articleRef={isPicked ? pickedArticleRef : undefined}
                         reorder={{
                           showHandle: showReorderHandles,

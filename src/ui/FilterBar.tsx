@@ -16,6 +16,7 @@ type FilterBarProps = {
   onPick: () => void;
   pickedTitle: string | null;
   searchInputRef: RefObject<HTMLInputElement | null>;
+  pickButtonRef: RefObject<HTMLButtonElement | null>;
 };
 
 export function FilterBar({
@@ -26,6 +27,7 @@ export function FilterBar({
   onPick,
   pickedTitle,
   searchInputRef,
+  pickButtonRef,
 }: FilterBarProps) {
   const searchId = useId();
   const removeTagButtonRef = useRef<HTMLButtonElement>(null);
@@ -74,6 +76,7 @@ export function FilterBar({
         </div>
 
         <button
+          ref={pickButtonRef}
           type="button"
           className="filter-bar__pick"
           disabled={visibleCount === 0}

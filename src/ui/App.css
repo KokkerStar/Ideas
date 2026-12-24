@@ -1054,6 +1054,40 @@ body.is-dragging {
   outline-offset: 8px;
 }
 
+/* Pasek losowania: × w prawym górnym rogu, w jednej kolumnie z pinezką. */
+.card__pick-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: -0.625rem -0.5rem -0.25rem 0;
+}
+
+.card__pick-close {
+  appearance: none;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-left: auto;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 1.375rem;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  .card__pick-close:hover {
+    background-color: var(--surface-subtle);
+  }
+}
+
 .card__header {
   display: flex;
   flex-wrap: wrap;
