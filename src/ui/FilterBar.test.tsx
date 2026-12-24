@@ -311,3 +311,133 @@ describe('FilterBar & board filtering', () => {
     expect(region!.textContent).toMatch(/^Wylosowano: /);
   });
 });
+
+const PICK_ONE = 'Losuj pomysł';
+const PICK_AGAIN = 'Losuj ponownie';
+
+function twoIdeas(): Idea[] {
+  return [
+    makeIdea({ id: 'apka', title: 'Apka', createdAt: 2 }),
+    makeIdea({ id: 'zolw', title: 'Żółw', createdAt: 1 }),
+  ];
+}
+
+function pickedCard(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('.card--picked');
+}
+
+function pickedTitle(): string | null {
+  return pickedCard()?.querySelector('h2')?.textContent ?? null;
+}
+
+async function renderAndPick(ideas: Idea[] = twoIdeas()) {
+  const user = userEvent.setup();
+  const repo = createInMemoryIdeaRepository(ideas);
+  renderApp(repo);
+  await user.click(await screen.findByRole('button', { name: PICK_ONE }));
+  expect(pickedCard()).not.toBeNull();
+  return { user, repo };
+}
+
+function closePickButton(): HTMLElement {
+  return screen.getByRole('button', { name: /^Zamknij wylosowany pomysł: / });
+}
+
+function expectPickClosed() {
+  expect(pickedCard()).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Zamknij wylosowany pomysł: / })).toBeNull();
+  expect(screen.queryByRole('button', { name: PICK_AGAIN })).toBeNull();
+  const region = document.querySelector('.filter-bar__picked');
+  expect(region).not.toBeNull();
+  expect(region!.textContent).toBe('');
+}
+
+describe('T18 closing the picked idea', () => {
+  it('T18-U1: close button hides the pick, keeps the board and data, and focuses the pick button', async () => {
+    const { user, repo } = await renderAndPick();
+    const before = await repo.list();
+
+    await user.click(closePickButton());
+
+    expectPickClosed();
+    expect(cardTitles()).toEqual(['Apka', 'Żółw']);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: PICK_ONE }));
+    expect(await repo.list()).toEqual(before);
+  });
+
+  it('T18-U2: Escape closes the pick and keeps the empty live region mounted', async () => {
+    const { user, repo } = await renderAndPick();
+    const before = await repo.list();
+    const region = document.querySelector('.filter-bar__picked');
+
+    await user.keyboard('{Escape}');
+
+    expectPickClosed();
+    expect(document.querySelector('.filter-bar__picked')).toBe(region);
+    expect(cardTitles()).toEqual(['Apka', 'Żółw']);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: PICK_ONE }));
+    expect(await repo.list()).toEqual(before);
+  });
+
+  it('T18-U3: Escape in the edit dialog closes only the dialog; the next one closes the pick', async () => {
+    const { user } = await renderAndPick();
+    await user.click(within(pickedCard()!).getByRole('button', { name: /^Edytuj: / }));
+    expect(document.querySelector('dialog[open]')).not.toBeNull();
+
+    await user.keyboard('{Escape}');
+    expect(document.querySelector('dialog[open]')).toBeNull();
+    expect(pickedCard()).not.toBeNull();
+
+    await user.keyboard('{Escape}');
+    expectPickClosed();
+  });
+
+  it('T18-U4: Escape in the search field keeps the pick', async () => {
+    const { user } = await renderAndPick();
+    await user.click(screen.getByLabelText('Szukaj'));
+
+    await user.keyboard('{Escape}');
+
+    expect(pickedCard()).not.toBeNull();
+  });
+
+  it('T18-U5: pick again moves the pick and focus to the other card', async () => {
+    const { user } = await renderAndPick();
+    const first = pickedTitle();
+
+    await user.click(screen.getByRole('button', { name: PICK_AGAIN }));
+
+    expect(pickedTitle()).not.toBe(first);
+    expect(document.activeElement).toBe(pickedCard());
+  });
+
+  it('T18-U6: the next pick after closing skips the card just closed', async () => {
+    const { user } = await renderAndPick();
+
+    for (let i = 0; i < 6; i += 1) {
+      const closed = pickedTitle();
+      await user.click(closePickButton());
+      await user.click(screen.getByRole('button', { name: PICK_ONE }));
+      expect(pickedTitle()).not.toBe(closed);
+      expect(document.activeElement).toBe(pickedCard());
+    }
+  });
+
+  it('T18-U7: a single visible card can be closed but not picked again from the card', async () => {
+    await renderAndPick([makeIdea({ id: 'apka', title: 'Apka' })]);
+
+    expect(closePickButton()).toBeDefined();
+    expect(screen.queryByRole('button', { name: PICK_AGAIN })).toBeNull();
+  });
+
+  it('T18-U8: closing the pick during delete confirmation keeps the question and the idea', async () => {
+    const { user, repo } = await renderAndPick();
+    await user.click(within(pickedCard()!).getByRole('button', { name: /^Usuń: / }));
+
+    await user.click(closePickButton());
+
+    expectPickClosed();
+    expect(screen.getByText('Usunąć ten pomysł? Tej operacji nie można cofnąć.')).toBeDefined();
+    expect(await repo.list()).toHaveLength(2);
+  });
+});

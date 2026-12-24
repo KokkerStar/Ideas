@@ -24,6 +24,7 @@ import { IdeaEditor } from './IdeaEditor';
 import {
   IDEA_STATUS_LABELS,
   UI_MESSAGES,
+  closePickLabel,
   deleteIdeaLabel,
   editIdeaLabel,
   filterTagLabel,
@@ -49,7 +50,14 @@ type IdeaCardProps = {
   ideaService: IdeaService;
   onDeleted: () => void;
   onTagSelect?: (tag: string) => void;
-  picked?: boolean;
+  /** Obecny tylko na wylosowanej karcie. */
+  pick?:
+    | {
+        onClose: () => void;
+        /** undefined, gdy widoczna jest tylko jedna karta. */
+        onPickAgain?: (() => void) | undefined;
+      }
+    | undefined;
   articleRef?: Ref<HTMLElement>;
   reorder?: {
     onKeyStep: (step: MoveStep) => void;
@@ -62,7 +70,7 @@ export function IdeaCard({
   ideaService,
   onDeleted,
   onTagSelect,
-  picked = false,
+  pick,
   articleRef,
   reorder,
 }: IdeaCardProps) {
@@ -106,6 +114,7 @@ export function IdeaCard({
     setEditSession((session) => ({ ...session, mounted: false }));
   }, []);
 
+  const picked = pick !== undefined;
   const isPinned = idea.pinnedAt !== null;
   const cardClassName = `card card--${idea.color}${idea.status === 'archived' ? ' card--archived' : ''}${isPinned ? ' card--pinned' : ''}${picked ? ' card--picked' : ''}`;
   const alertMessage =
@@ -239,6 +248,26 @@ export function IdeaCard({
     }
   }
 
+  const pickBar =
+    pick !== undefined ? (
+      <div className="card__pick-bar">
+        {pick.onPickAgain !== undefined ? (
+          <button type="button" className="card__action" onClick={pick.onPickAgain}>
+            {UI_MESSAGES.pickAgainButton}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="card__pick-close"
+          aria-label={closePickLabel(idea.title)}
+          title={UI_MESSAGES.closePickTitle}
+          onClick={pick.onClose}
+        >
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
+    ) : null;
+
   if (mode === 'confirmDelete') {
     return (
       <article
@@ -247,6 +276,7 @@ export function IdeaCard({
         tabIndex={picked ? -1 : undefined}
         aria-labelledby={titleId}
       >
+        {pickBar}
         <h2 id={titleId} className="card__title">
           {idea.title}
         </h2>
@@ -298,6 +328,7 @@ export function IdeaCard({
       tabIndex={picked ? -1 : undefined}
       aria-labelledby={titleId}
     >
+      {pickBar}
       <div className="card__header">
         <h2 id={titleId} className="card__title">
           {idea.title}

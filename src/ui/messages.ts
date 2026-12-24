@@ -43,6 +43,8 @@ export const UI_MESSAGES = {
   searchLabel: 'Szukaj',
   clearFiltersButton: 'Wyczyść filtry',
   pickRandomButton: 'Losuj pomysł',
+  pickAgainButton: 'Losuj ponownie',
+  closePickTitle: 'Zamknij losowanie',
   loading: 'Wczytywanie pomysłów…',
   readError: 'Nie udało się odczytać zapisanych pomysłów. Zapisane dane zostały nienaruszone.',
   saveError: 'Nie udało się zapisać pomysłu. Spróbuj ponownie.',
@@ -148,6 +150,10 @@ export function historyArchivedHeading(count: number): string {
 
 export function pickedIdeaAnnouncement(title: string): string {
   return `Wylosowano: ${title}`;
+}
+
+export function closePickLabel(title: string): string {
+  return `Zamknij wylosowany pomysł: ${title}`;
 }
 
 export function backupPreviewSummary(total: number, counts: ImportCounts): string {
