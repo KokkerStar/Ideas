@@ -2,6 +2,8 @@ import {
   type ChangeEvent,
   type KeyboardEvent,
   type Ref,
+  useCallback,
+  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -66,6 +68,8 @@ export function IdeaCard({
 }: IdeaCardProps) {
   const [mode, setMode] = useState<CardMode>('view');
   const [editOpen, setEditOpen] = useState(false);
+  /** Okno zostaje w drzewie do końca animacji zamknięcia; `seq` daje każdemu otwarciu świeży formularz. */
+  const [editSession, setEditSession] = useState({ mounted: false, seq: 0 });
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<IdeaError[]>([]);
   const [alert, setAlert] = useState<CardAlert>(null);
@@ -84,19 +88,23 @@ export function IdeaCard({
   useLayoutEffect(() => {
     if (mode === 'confirmDelete') {
       cancelDeleteButtonRef.current?.focus();
-      return;
-    }
-
-    if (mode === 'view' && !editOpen && returnFocusTargetRef.current !== null) {
-      const target = returnFocusTargetRef.current;
+    } else if (returnFocusTargetRef.current === 'delete') {
       returnFocusTargetRef.current = null;
-      if (target === 'edit') {
-        editButtonRef.current?.focus();
-      } else {
-        deleteButtonRef.current?.focus();
-      }
+      deleteButtonRef.current?.focus();
     }
-  }, [mode, editOpen]);
+  }, [mode]);
+
+  // Zwykły efekt, nie layout: przycisk przyjmie fokus dopiero, gdy Dialog zamknie modalne okno.
+  useEffect(() => {
+    if (!editOpen && returnFocusTargetRef.current === 'edit') {
+      returnFocusTargetRef.current = null;
+      editButtonRef.current?.focus();
+    }
+  }, [editOpen]);
+
+  const handleEditExited = useCallback(() => {
+    setEditSession((session) => ({ ...session, mounted: false }));
+  }, []);
 
   const isPinned = idea.pinnedAt !== null;
   const cardClassName = `card card--${idea.color}${idea.status === 'archived' ? ' card--archived' : ''}${isPinned ? ' card--pinned' : ''}${picked ? ' card--picked' : ''}`;
@@ -115,6 +123,7 @@ export function IdeaCard({
     }
     setAlert(null);
     setErrors([]);
+    setEditSession((session) => ({ mounted: true, seq: session.seq + 1 }));
     setEditOpen(true);
   }
 
@@ -439,14 +448,16 @@ export function IdeaCard({
         </button>
       </div>
 
-      {editOpen ? (
+      {editSession.mounted ? (
         <Dialog
-          open
+          open={editOpen}
           onClose={handleCancelEdit}
           labelledBy={editDialogTitleId}
           title={UI_MESSAGES.editDialogTitle}
           initialFocus='input[name="title"]'
           closeOnBackdrop={false}
+          originRef={editButtonRef}
+          onExited={handleEditExited}
         >
           {alertMessage !== null ? (
             <p className="card-editor__alert" role="alert">
@@ -454,6 +465,7 @@ export function IdeaCard({
             </p>
           ) : null}
           <IdeaEditor
+            key={editSession.seq}
             idea={idea}
             onSave={handleSaveEdit}
             onCancel={handleCancelEdit}
