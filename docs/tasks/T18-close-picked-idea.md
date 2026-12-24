@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed
+approved (Dawid, 2026-12-24; wdraża Architekt)
 
 ## Cel
 
