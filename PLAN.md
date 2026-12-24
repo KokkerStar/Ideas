@@ -111,6 +111,7 @@ type AppSettings = {    // preferencje wyglądu urządzenia (D23), osobny klucz 
 | T14 | Edycja pomysłu w oknie „Edytuj pomysł” zamiast w karcie | T13 |
 | T15 | Ręczna kolejność kart: przeciąganie uchwytu (mysz, dotyk) i strzałki (`rank`) | T14 |
 | T16 | Status „W trakcie” (karta zostaje na tablicy z etykietą) | T15 |
+| T17 | Płynny interfejs wg skilla `apple-design` (reakcja na dotyk, sprężyny, okna, materiały) | T16 |
 
 Podział sprawdzony skillem `writing-plans` („Task Right-Sizing”): każde zadanie kończy się samodzielnie testowalnym efektem, a logika domeny trafia do zadania, które jej używa (filtr i losowanie w T06, format kopii w T07). T05–T07 zależą tylko od T04, więc ich kolejność można zmienić.
 
@@ -165,6 +166,7 @@ Nowe wiersze dostają status `propozycja`; zmiana na `zatwierdzone` tylko po sł
 | 2026-12-19 | D27. T14: „Edytuj” otwiera okno `Dialog` „Edytuj pomysł” z formularzem `IdeaEditor` (zastępuje edycję w karcie z D16; status i usuwanie zostają na karcie); okno renderowane wewnątrz karty, także nad „Historią”; „Anuluj”, ✕ i Escape z każdego pola zamykają bez zapisu; klik w tło nie zamyka okna edycji (nowy prop `Dialog.closeOnBackdrop`), żeby przypadkowe dotknięcie nie gubiło tekstu | zatwierdzone |
 | 2026-12-19 | D28. T15: ręczna kolejność przez pole `Idea.rank: number \| null` (wstecznie zgodne, schemat storage i kopii zostaje `1`); tablica ma dwie strefy: przypięte (kolejność w `pinnedAt`) i zwykłe (`rank ?? createdAt`), karta przesuwa się w swojej strefie, do przypiętych trafia pinezką; przeniesienie zmienia klucz jednej karty (środek między sąsiadami, przenumerowanie strefy przy braku miejsca) i `updatedAt` (import przenosi kolejność, D8); uchwyt na karcie tablicy: przeciąganie Pointer Events bez bibliotek (mysz, dotyk, autoprzewijanie) i strzałki/Home/End z klawiatury; nowy pomysł na górze zwykłych; synchronizacja z serwerem nadal poza zakresem | zatwierdzone |
 | 2026-12-19 | D29. T16: nowy status `inProgress` („W trakcie”) między `new` i `used`; tablica pokazuje `new` + `inProgress` (zmienia D21), obie dzielą strefy przypiętych i zwykłych (D26, D28) i można je przesuwać między sobą; karta `inProgress` ma etykietę statusu, kolor karty bez zmian; „Historia” dalej `used` + `archived`; schemat storage i kopii zostaje `1` (stare dane poprawne, nowsza kopia nie wczyta się w starszej wersji) | zatwierdzone |
+| 2026-12-24 | D30. T17: ruch wg skilla `apple-design` bez nowych zależności: własna sprężyna (`src/ui/spring.ts`) dla kart, CSS dla okien; nagłówek aplikacji przyklejony u góry, półprzezroczysty z rozmyciem; okna wyrastają z przycisku, który je otworzył; ustawienia systemowe ograniczające ruch i przezroczystość oraz zwiększające kontrast są respektowane | propozycja |
 
 ## Zamknięcie etapu (2026-12-18)
 

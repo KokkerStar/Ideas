@@ -6,11 +6,14 @@ import {
   useRef,
   useState,
 } from 'react';
+import { type BoardMotion } from './boardMotion';
+import { pointerVelocity, type PointerSample } from './spring';
 
 const DRAG_THRESHOLD_PX = 4;
 const AUTOSCROLL_EDGE_PX = 56;
 const AUTOSCROLL_STEP_PX = 10;
-const ZERO_OFFSET = { x: 0, y: 0 };
+const MAX_SAMPLES = 20;
+const NO_VELOCITY = { x: 0, y: 0 };
 
 type DragSession = {
   phase: 'pressed' | 'dragging';
@@ -22,24 +25,29 @@ type DragSession = {
   startScrollY: number;
   lastClientX: number;
   lastClientY: number;
+  samples: PointerSample[];
   overId: string | null;
   rafId: number | null;
 };
 
 type UseBoardDragOptions = {
+  motion: BoardMotion;
   canDrop: (draggedId: string, overId: string) => boolean;
   onDrop: (draggedId: string, overId: string) => void;
 };
 
-export function useBoardDrag({ canDrop, onDrop }: UseBoardDragOptions): {
+/** Wysokość przyklejonego nagłówka (ta sama wartość chroni fokus przed zasłonięciem). */
+function topInset(): number {
+  return parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+}
+
+export function useBoardDrag({ motion, canDrop, onDrop }: UseBoardDragOptions): {
   draggingId: string | null;
   overId: string | null;
   gridProps: Pick<HTMLAttributes<HTMLUListElement>, 'onPointerDown'>;
-  offset: { x: number; y: number };
 } {
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
-  const [offset, setOffset] = useState<{ x: number; y: number }>(ZERO_OFFSET);
 
   const canDropRef = useRef(canDrop);
   const onDropRef = useRef(onDrop);
@@ -51,32 +59,35 @@ export function useBoardDrag({ canDrop, onDrop }: UseBoardDragOptions): {
     onDropRef.current = onDrop;
   }, [canDrop, onDrop]);
 
-  const stopSession = useCallback(() => {
-    const session = sessionRef.current;
-    if (session !== null) {
-      if (session.rafId !== null) {
-        cancelAnimationFrame(session.rafId);
-      }
-      try {
-        if (session.handle.hasPointerCapture?.(session.pointerId)) {
-          session.handle.releasePointerCapture(session.pointerId);
+  const stopSession = useCallback(
+    (velocity = NO_VELOCITY) => {
+      const session = sessionRef.current;
+      if (session !== null) {
+        motion.release(session.draggedId, velocity);
+        if (session.rafId !== null) {
+          cancelAnimationFrame(session.rafId);
         }
-      } catch {
-        // Ignore if capture was already released or unsupported.
+        try {
+          if (session.handle.hasPointerCapture?.(session.pointerId)) {
+            session.handle.releasePointerCapture(session.pointerId);
+          }
+        } catch {
+          // Ignore if capture was already released or unsupported.
+        }
+        sessionRef.current = null;
       }
-      sessionRef.current = null;
-    }
 
-    if (cleanupListenersRef.current !== null) {
-      cleanupListenersRef.current();
-      cleanupListenersRef.current = null;
-    }
+      if (cleanupListenersRef.current !== null) {
+        cleanupListenersRef.current();
+        cleanupListenersRef.current = null;
+      }
 
-    document.body.classList.remove('is-dragging');
-    setDraggingId(null);
-    setOverId(null);
-    setOffset(ZERO_OFFSET);
-  }, []);
+      document.body.classList.remove('is-dragging');
+      setDraggingId(null);
+      setOverId(null);
+    },
+    [motion],
+  );
 
   // Cancel active drag if the dragged card disappears from the DOM (e.g. external tab update).
   useEffect(() => {
@@ -86,7 +97,7 @@ export function useBoardDrag({ canDrop, onDrop }: UseBoardDragOptions): {
     }
   });
 
-  useEffect(() => stopSession, [stopSession]);
+  useEffect(() => () => stopSession(), [stopSession]);
 
   const findOverId = useCallback((draggedId: string, clientX: number, clientY: number) => {
     if (typeof document.elementFromPoint !== 'function') {
@@ -138,10 +149,26 @@ export function useBoardDrag({ canDrop, onDrop }: UseBoardDragOptions): {
         startScrollY: window.scrollY,
         lastClientX: event.clientX,
         lastClientY: event.clientY,
+        samples: [],
         overId: null,
         rafId: null,
       };
       sessionRef.current = session;
+      motion.grab(draggedId);
+
+      const recordSample = (sampleEvent: { clientX: number; clientY: number }) => {
+        session.samples.push({
+          x: sampleEvent.clientX,
+          y: sampleEvent.clientY,
+          time: performance.now(),
+        });
+        if (session.samples.length > MAX_SAMPLES) {
+          session.samples.shift();
+        }
+      };
+      recordSample(event);
+
+      const scrollEdgeTop = topInset() + AUTOSCROLL_EDGE_PX;
 
       const updateOverTarget = () => {
         const nextOver = findOverId(session.draggedId, session.lastClientX, session.lastClientY);
@@ -152,7 +179,7 @@ export function useBoardDrag({ canDrop, onDrop }: UseBoardDragOptions): {
       };
 
       const updateOffset = () => {
-        setOffset({
+        motion.drag(session.draggedId, {
           x: session.lastClientX - session.startX,
           y: session.lastClientY - session.startY + (window.scrollY - session.startScrollY),
         });
@@ -168,7 +195,7 @@ export function useBoardDrag({ canDrop, onDrop }: UseBoardDragOptions): {
         }
 
         let delta = 0;
-        if (session.lastClientY <= AUTOSCROLL_EDGE_PX) {
+        if (session.lastClientY <= scrollEdgeTop) {
           delta = -AUTOSCROLL_STEP_PX;
         } else if (session.lastClientY >= window.innerHeight - AUTOSCROLL_EDGE_PX) {
           delta = AUTOSCROLL_STEP_PX;
@@ -207,6 +234,7 @@ export function useBoardDrag({ canDrop, onDrop }: UseBoardDragOptions): {
 
         session.lastClientX = moveEvent.clientX;
         session.lastClientY = moveEvent.clientY;
+        recordSample(moveEvent);
 
         if (session.phase === 'pressed') {
           const distance = Math.hypot(
@@ -235,7 +263,9 @@ export function useBoardDrag({ canDrop, onDrop }: UseBoardDragOptions): {
         const wasDragging = session.phase === 'dragging';
         const finalDraggedId = session.draggedId;
         const finalOverId = session.overId;
-        stopSession();
+        stopSession(
+          wasDragging ? pointerVelocity(session.samples, performance.now()) : NO_VELOCITY,
+        );
 
         if (
           wasDragging &&
@@ -269,13 +299,12 @@ export function useBoardDrag({ canDrop, onDrop }: UseBoardDragOptions): {
         handle.removeEventListener('lostpointercapture', handleCancel);
       };
     },
-    [findOverId, stopSession],
+    [findOverId, motion, stopSession],
   );
 
   return {
     draggingId,
     overId,
     gridProps: { onPointerDown },
-    offset,
   };
 }

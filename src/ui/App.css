@@ -40,6 +40,12 @@
   --card-shadow: 0 2px 8px color-mix(in srgb, var(--shadow-color) 8%, transparent);
   --card-radius: 0.75rem;
 
+  /* Ruch: krótka reakcja na dotyk, okna i karty dochodzą bez odbicia. */
+  --ease-settle: cubic-bezier(0.32, 0.72, 0, 1);
+  --material-bar: color-mix(in srgb, var(--bg-board) 72%, transparent);
+  --material-dialog-bar: color-mix(in srgb, var(--bg-dialog) 72%, transparent);
+  --material-blur: blur(20px) saturate(180%);
+
   --font-serif: ui-serif, Georgia, serif;
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
@@ -160,6 +166,13 @@ html {
   line-height: 1.5;
   -webkit-text-size-adjust: 100%;
   scrollbar-gutter: stable;
+  /* Przyklejony nagłówek nie zasłania elementu z fokusem ani wylosowanej karty. */
+  scroll-padding-block: 4.75rem 1rem;
+}
+
+html,
+body {
+  transition: background-color 240ms ease;
 }
 
 body {
@@ -175,6 +188,28 @@ select,
 textarea {
   font: inherit;
   color: inherit;
+}
+
+/* Reakcja w chwili dotknięcia, nie dopiero po puszczeniu. */
+button,
+.appearance-option,
+.color-swatch {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease,
+    opacity 200ms ease,
+    scale 200ms ease-out;
+}
+
+button:active:not(:disabled),
+.appearance-option:active,
+.color-swatch:active {
+  scale: 0.96;
+  opacity: 0.85;
+  transition-duration: 80ms;
 }
 
 button:focus-visible,
@@ -200,16 +235,35 @@ textarea:focus-visible {
 .app {
   max-width: 72rem;
   margin: 0 auto;
-  padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 3vw, 2rem) 4rem;
+  --app-gutter: clamp(1rem, 3vw, 2rem);
+  padding: calc(clamp(1.25rem, 3vw, 2.5rem) - 0.75rem) var(--app-gutter) 4rem;
 }
 
 .app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem 1rem;
-  margin-bottom: clamp(1.25rem, 2.5vw, 1.75rem);
+  margin-bottom: calc(clamp(1.25rem, 2.5vw, 1.75rem) - 0.75rem);
+  padding-block: 0.75rem;
+}
+
+/* Półprzezroczysty materiał z miękką krawędzią: karty przepływają pod nagłówkiem. */
+.app-header::before {
+  content: '';
+  position: absolute;
+  inset: 0 calc(-1 * var(--app-gutter)) -0.75rem;
+  z-index: -1;
+  background-color: var(--material-bar);
+  -webkit-backdrop-filter: var(--material-blur);
+  backdrop-filter: var(--material-blur);
+  -webkit-mask-image: linear-gradient(black calc(100% - 1.25rem), transparent);
+  mask-image: linear-gradient(black calc(100% - 1.25rem), transparent);
+  pointer-events: none;
 }
 
 .app-title {
@@ -242,11 +296,12 @@ textarea:focus-visible {
   font-weight: 600;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color 140ms ease;
 }
 
-.app-header__add:hover {
-  background-color: var(--accent-hover);
+@media (hover: hover) {
+  .app-header__add:hover {
+    background-color: var(--accent-hover);
+  }
 }
 
 .app-header__history {
@@ -262,14 +317,13 @@ textarea:focus-visible {
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   touch-action: manipulation;
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease;
 }
 
-.app-header__history:hover {
-  background-color: var(--surface-hover);
-  border-color: var(--text-primary);
+@media (hover: hover) {
+  .app-header__history:hover {
+    background-color: var(--surface-hover);
+    border-color: var(--text-primary);
+  }
 }
 
 .app-header__settings {
@@ -286,14 +340,13 @@ textarea:focus-visible {
   color: var(--text-primary);
   cursor: pointer;
   touch-action: manipulation;
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease;
 }
 
-.app-header__settings:hover {
-  background-color: var(--surface-hover);
-  border-color: var(--text-primary);
+@media (hover: hover) {
+  .app-header__settings:hover {
+    background-color: var(--surface-hover);
+    border-color: var(--text-primary);
+  }
 }
 
 .app-header__settings-icon {
@@ -355,8 +408,10 @@ textarea:focus-visible {
   transition: border-color 140ms ease;
 }
 
-.quick-add__title-input:hover {
-  border-bottom-color: var(--text-primary);
+@media (hover: hover) {
+  .quick-add__title-input:hover {
+    border-bottom-color: var(--text-primary);
+  }
 }
 
 .quick-add__title-input:focus {
@@ -392,11 +447,12 @@ textarea:focus-visible {
   font-weight: 600;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color 140ms ease;
 }
 
-.quick-add__submit:hover:not(:disabled) {
-  background-color: var(--accent-hover);
+@media (hover: hover) {
+  .quick-add__submit:hover:not(:disabled) {
+    background-color: var(--accent-hover);
+  }
 }
 
 .quick-add__submit:disabled {
@@ -416,14 +472,13 @@ textarea:focus-visible {
   font-weight: 500;
   cursor: pointer;
   touch-action: manipulation;
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease;
 }
 
-.quick-add__cancel:hover:not(:disabled) {
-  background-color: var(--surface-hover);
-  border-color: var(--text-primary);
+@media (hover: hover) {
+  .quick-add__cancel:hover:not(:disabled) {
+    background-color: var(--surface-hover);
+    border-color: var(--text-primary);
+  }
 }
 
 .quick-add__cancel:disabled {
@@ -443,14 +498,13 @@ textarea:focus-visible {
   font-weight: 500;
   cursor: pointer;
   touch-action: manipulation;
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease;
 }
 
-.quick-add__toggle:hover {
-  background-color: var(--surface-subtle);
-  border-color: var(--line-strong);
+@media (hover: hover) {
+  .quick-add__toggle:hover {
+    background-color: var(--surface-subtle);
+    border-color: var(--line-strong);
+  }
 }
 
 .quick-add__toggle[aria-expanded='true'] {
@@ -510,8 +564,10 @@ textarea:focus-visible {
     background-color 140ms ease;
 }
 
-.field-control:hover {
-  border-color: var(--line-strong);
+@media (hover: hover) {
+  .field-control:hover {
+    border-color: var(--line-strong);
+  }
 }
 
 .field-control:focus {
@@ -614,8 +670,10 @@ textarea:focus-visible {
   background-color: var(--card-stone);
 }
 
-.color-swatch:hover .color-swatch__dot {
-  box-shadow: 0 0 0 2px var(--line-strong);
+@media (hover: hover) {
+  .color-swatch:hover .color-swatch__dot {
+    box-shadow: 0 0 0 2px var(--line-strong);
+  }
 }
 
 .color-swatch__input:checked + .color-swatch__dot {
@@ -686,16 +744,14 @@ textarea:focus-visible {
   cursor: pointer;
   touch-action: manipulation;
   white-space: nowrap;
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease,
-    color 140ms ease;
 }
 
-.filter-bar__pick:hover:not(:disabled) {
-  background-color: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
+@media (hover: hover) {
+  .filter-bar__pick:hover:not(:disabled) {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
 }
 
 .filter-bar__pick:disabled {
@@ -752,13 +808,12 @@ textarea:focus-visible {
   line-height: 1;
   cursor: pointer;
   touch-action: manipulation;
-  transition:
-    background-color 140ms ease,
-    color 140ms ease;
 }
 
-.filter-bar__tag-remove:hover {
-  background-color: var(--line-faint);
+@media (hover: hover) {
+  .filter-bar__tag-remove:hover {
+    background-color: var(--line-faint);
+  }
 }
 
 .filter-bar__reset {
@@ -773,14 +828,13 @@ textarea:focus-visible {
   font-weight: 500;
   cursor: pointer;
   touch-action: manipulation;
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease;
 }
 
-.filter-bar__reset:hover {
-  background-color: var(--surface-control);
-  border-color: var(--text-primary);
+@media (hover: hover) {
+  .filter-bar__reset:hover {
+    background-color: var(--surface-control);
+    border-color: var(--text-primary);
+  }
 }
 
 .filter-bar__picked {
@@ -883,6 +937,25 @@ body.is-dragging {
   border-radius: var(--card-radius);
 }
 
+.board-section .board-grid__item {
+  transition:
+    opacity 240ms ease-out,
+    scale 240ms var(--ease-settle);
+}
+
+@starting-style {
+  .board-section .board-grid__item {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+/* Upuszczona karta wraca nad pozostałymi. */
+.board-grid__item[data-settling] {
+  position: relative;
+  z-index: 5;
+}
+
 .board-grid__item--dragging {
   position: relative;
   z-index: 20;
@@ -893,6 +966,7 @@ body.is-dragging {
 .board-grid__item--dragging .card {
   box-shadow: 0 14px 32px color-mix(in srgb, var(--shadow-color) 24%, transparent);
   opacity: 0.96;
+  scale: 1.02;
 }
 
 .board-grid__item--drop-target {
@@ -914,6 +988,11 @@ body.is-dragging {
   background-color: var(--card-bg, var(--card-sand));
   color: var(--text-primary);
   overflow-wrap: anywhere;
+  transition:
+    background-color 240ms ease,
+    box-shadow 200ms ease,
+    opacity 200ms ease,
+    scale 200ms ease-out;
 }
 
 .card--sand {
@@ -1018,14 +1097,14 @@ body.is-dragging {
   border-radius: 999px;
   background: transparent;
   color: var(--text-muted);
-  transition:
-    background-color 140ms ease,
-    color 140ms ease;
 }
 
 .card__reorder {
   cursor: grab;
   touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .card__reorder:active:not(:disabled) {
@@ -1037,10 +1116,12 @@ body.is-dragging {
   touch-action: manipulation;
 }
 
-.card__reorder:hover:not(:disabled),
-.card__pin:hover:not(:disabled) {
-  background-color: var(--surface-subtle);
-  color: var(--text-primary);
+@media (hover: hover) {
+  .card__reorder:hover:not(:disabled),
+  .card__pin:hover:not(:disabled) {
+    background-color: var(--surface-subtle);
+    color: var(--text-primary);
+  }
 }
 
 .card__pin[aria-pressed='true'] {
@@ -1063,6 +1144,7 @@ body.is-dragging {
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.4;
+  letter-spacing: 0.01em;
   white-space: nowrap;
 }
 
@@ -1113,14 +1195,13 @@ body.is-dragging {
   overflow-wrap: anywhere;
   cursor: pointer;
   touch-action: manipulation;
-  transition:
-    background-color 140ms ease,
-    box-shadow 140ms ease;
 }
 
-.card__tag-button:hover {
-  background-color: var(--chip-bg-hover);
-  box-shadow: 0 0 0 1px var(--line-subtle);
+@media (hover: hover) {
+  .card__tag-button:hover {
+    background-color: var(--chip-bg-hover);
+    box-shadow: 0 0 0 1px var(--line-subtle);
+  }
 }
 
 .card__tag-text {
@@ -1158,6 +1239,7 @@ body.is-dragging {
 
 .card__action {
   appearance: none;
+  position: relative;
   flex: 0 0 auto;
   border: 0;
   border-radius: 0.375rem;
@@ -1170,22 +1252,30 @@ body.is-dragging {
   white-space: nowrap;
   cursor: pointer;
   touch-action: manipulation;
-  transition:
-    background-color 140ms ease,
-    color 140ms ease;
 }
 
-.card__action:hover:not(:disabled) {
-  background-color: var(--surface-control);
-  color: var(--accent-hover);
+@media (hover: hover) {
+  .card__action:hover:not(:disabled) {
+    background-color: var(--surface-control);
+    color: var(--accent-hover);
+  }
+}
+
+/* Większe pole dotyku bez zmiany wyglądu. */
+.card__action::after {
+  content: '';
+  position: absolute;
+  inset: -0.375rem -0.125rem;
 }
 
 .card__action--danger {
   margin-left: auto;
 }
 
-.card__action--danger:hover:not(:disabled) {
-  color: var(--error);
+@media (hover: hover) {
+  .card__action--danger:hover:not(:disabled) {
+    color: var(--error);
+  }
 }
 
 .card__action:disabled {
@@ -1220,9 +1310,11 @@ body.is-dragging {
     background-color 140ms ease;
 }
 
-.card__status-select:hover:not(:disabled) {
-  border-color: var(--line-strong);
-  background-color: var(--surface-hover);
+@media (hover: hover) {
+  .card__status-select:hover:not(:disabled) {
+    border-color: var(--line-strong);
+    background-color: var(--surface-hover);
+  }
 }
 
 .card__status-select:focus {
@@ -1293,11 +1385,12 @@ body.is-dragging {
   font-weight: 600;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color 140ms ease;
 }
 
-.card-editor__save:hover:not(:disabled) {
-  background-color: var(--accent-hover);
+@media (hover: hover) {
+  .card-editor__save:hover:not(:disabled) {
+    background-color: var(--accent-hover);
+  }
 }
 
 .card-editor__save:disabled {
@@ -1317,9 +1410,6 @@ body.is-dragging {
   font-weight: 500;
   cursor: pointer;
   touch-action: manipulation;
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease;
 }
 
 .card__confirm-cancel {
@@ -1334,15 +1424,14 @@ body.is-dragging {
   font-weight: 500;
   cursor: pointer;
   touch-action: manipulation;
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease;
 }
 
-.card-editor__cancel:hover:not(:disabled),
-.card__confirm-cancel:hover:not(:disabled) {
-  background-color: var(--surface-hover);
-  border-color: var(--text-primary);
+@media (hover: hover) {
+  .card-editor__cancel:hover:not(:disabled),
+  .card__confirm-cancel:hover:not(:disabled) {
+    background-color: var(--surface-hover);
+    border-color: var(--text-primary);
+  }
 }
 
 .card-editor__cancel:disabled,
@@ -1372,11 +1461,12 @@ body.is-dragging {
   font-weight: 600;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color 140ms ease;
 }
 
-.card__confirm-delete:hover:not(:disabled) {
-  background-color: var(--error-hover);
+@media (hover: hover) {
+  .card__confirm-delete:hover:not(:disabled) {
+    background-color: var(--error-hover);
+  }
 }
 
 .card__confirm-delete:disabled {
@@ -1429,9 +1519,11 @@ body.is-dragging {
     border-color 140ms ease;
 }
 
-.appearance-option:hover {
-  background-color: var(--surface-hover);
-  border-color: var(--line-strong);
+@media (hover: hover) {
+  .appearance-option:hover {
+    background-color: var(--surface-hover);
+    border-color: var(--line-strong);
+  }
 }
 
 .appearance-option:has(.appearance-option__input:checked) {
@@ -1539,15 +1631,14 @@ body.is-dragging {
   font-weight: 500;
   cursor: pointer;
   touch-action: manipulation;
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease;
 }
 
-.backup-panel__button:hover:not(:disabled),
-.copy-panel__button:hover:not(:disabled) {
-  background-color: var(--surface-hover);
-  border-color: var(--text-primary);
+@media (hover: hover) {
+  .backup-panel__button:hover:not(:disabled),
+  .copy-panel__button:hover:not(:disabled) {
+    background-color: var(--surface-hover);
+    border-color: var(--text-primary);
+  }
 }
 
 .backup-panel__button:disabled,
@@ -1587,11 +1678,12 @@ body.is-dragging {
   font-weight: 600;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background-color 140ms ease;
 }
 
-.backup-panel__confirm:hover:not(:disabled) {
-  background-color: var(--accent-hover);
+@media (hover: hover) {
+  .backup-panel__confirm:hover:not(:disabled) {
+    background-color: var(--accent-hover);
+  }
 }
 
 .backup-panel__confirm:disabled {
@@ -1682,6 +1774,46 @@ dialog.app-dialog:has(dialog.app-dialog[open]) {
 
 .app-dialog:not([open]) {
   display: none;
+  opacity: 0;
+  scale: 0.94;
+  pointer-events: none;
+}
+
+.app-dialog[open] {
+  opacity: 1;
+  scale: 1;
+}
+
+/* Okno wyrasta z przycisku, który je otworzył (transform-origin z Dialog.tsx), i tam wraca. */
+.app-dialog,
+.app-dialog::backdrop {
+  transition:
+    opacity 200ms ease-out,
+    scale 320ms var(--ease-settle),
+    background-color 240ms ease,
+    display 320ms allow-discrete,
+    overlay 320ms allow-discrete;
+}
+
+.app-dialog:not([open]),
+.app-dialog:not([open])::backdrop {
+  transition-duration: 180ms;
+}
+
+.app-dialog:not([open])::backdrop {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@starting-style {
+  .app-dialog[open] {
+    opacity: 0;
+    scale: 0.94;
+  }
+
+  .app-dialog[open]::backdrop {
+    opacity: 0;
+  }
 }
 
 .app-dialog::backdrop {
@@ -1700,8 +1832,19 @@ dialog.app-dialog:has(dialog.app-dialog[open]) {
   justify-content: space-between;
   gap: 0.75rem;
   padding: 1rem 1.25rem 0.875rem;
-  background-color: var(--bg-dialog);
-  border-bottom: 1px solid var(--line-subtle);
+  background-color: var(--material-dialog-bar);
+  -webkit-backdrop-filter: var(--material-blur);
+  backdrop-filter: var(--material-blur);
+}
+
+/* Miękka krawędź przewijania zamiast stałej linii; widać ją dopiero, gdy treść pod nią wjedzie. */
+.app-dialog__header::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 0.75rem;
+  background-image: linear-gradient(var(--material-dialog-bar), transparent);
+  pointer-events: none;
 }
 
 .app-dialog__title {
@@ -1739,14 +1882,13 @@ dialog.app-dialog:has(dialog.app-dialog[open]) {
   line-height: 1;
   cursor: pointer;
   touch-action: manipulation;
-  transition:
-    background-color 140ms ease,
-    border-color 140ms ease;
 }
 
-.app-dialog__close:hover {
-  background-color: var(--surface-control);
-  border-color: var(--line-subtle);
+@media (hover: hover) {
+  .app-dialog__close:hover {
+    background-color: var(--surface-control);
+    border-color: var(--line-subtle);
+  }
 }
 
 .app-dialog__body {
@@ -1801,34 +1943,61 @@ dialog.app-dialog:has(dialog.app-dialog[open]) {
   }
 }
 
+/* Safari na iPhonie przybliża stronę, gdy pole z fokusem ma tekst mniejszy niż 16 px. */
+@media (pointer: coarse) {
+  .field-control {
+    font-size: max(1rem, 16px);
+  }
+}
+
+/* Mniej ruchu: znikają skala i przesunięcia, zostają łagodne zmiany koloru i krycia. */
 @media (prefers-reduced-motion: reduce) {
-  .appearance-option,
-  .board-grid__item,
-  .card__reorder,
-  .card__pin,
-  .app-header__add,
-  .app-header__history,
-  .app-header__settings,
-  .app-dialog__close,
-  .quick-add__title-input,
-  .quick-add__submit,
-  .quick-add__cancel,
-  .quick-add__toggle,
-  .field-control,
-  .color-swatch__dot,
-  .filter-bar__pick,
-  .filter-bar__tag-remove,
-  .filter-bar__reset,
-  .card__tag-button,
-  .card__action,
-  .card__status-select,
-  .card-editor__save,
-  .card-editor__cancel,
-  .card__confirm-cancel,
-  .card__confirm-delete,
-  .backup-panel__button,
-  .backup-panel__confirm,
-  .copy-panel__button {
-    transition: none;
+  button:active:not(:disabled),
+  .appearance-option:active,
+  .color-swatch:active,
+  .board-section .board-grid__item,
+  .board-grid__item--dragging .card,
+  .app-dialog,
+  .app-dialog:not([open]),
+  .app-dialog[open] {
+    scale: none;
+  }
+
+  @starting-style {
+    .board-section .board-grid__item,
+    .app-dialog[open] {
+      scale: none;
+    }
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --material-bar: var(--bg-board);
+    --material-dialog-bar: var(--bg-dialog);
+    --material-blur: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --material-bar: var(--bg-board);
+    --material-dialog-bar: var(--bg-dialog);
+    --material-blur: none;
+    --line-faint: var(--text-muted);
+    --line-subtle: var(--text-muted);
+    --line-strong: var(--text-primary);
+  }
+
+  .app-header {
+    border-bottom: 1px solid var(--text-primary);
+  }
+
+  .app-dialog__header {
+    border-bottom: 1px solid var(--text-primary);
+  }
+
+  .card {
+    border: 1px solid var(--text-muted);
   }
 }

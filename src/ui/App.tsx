@@ -29,6 +29,7 @@ import { IdeaCard } from './IdeaCard';
 import { QuickAdd } from './QuickAdd';
 import { SettingsPanel } from './SettingsPanel';
 import { applyAppearance } from './appearance';
+import { createBoardMotion, prefersReducedMotion } from './boardMotion';
 import { UI_MESSAGES, movedStatus } from './messages';
 import { useBoardDrag } from './useBoardDrag';
 import { useIdeas } from './useIdeas';
@@ -74,7 +75,12 @@ export default function App({ ideaService, settingsService }: AppProps) {
 
   const boardSectionRef = useRef<HTMLElement>(null);
   const boardHadFocusRef = useRef(false);
-  const pendingHandleFocusRef = useRef<string | null>(null);
+  const pendingHandleFocusRef = useRef<{ id: string; preventScroll: boolean } | null>(null);
+  const [boardMotion] = useState(createBoardMotion);
+  const { attach: attachGrid } = boardMotion;
+  const addButtonRef = useRef<HTMLButtonElement>(null);
+  const historyButtonRef = useRef<HTMLButtonElement>(null);
+  const settingsButtonRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const pickedArticleRef = useRef<HTMLElement>(null);
   const historyHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -100,25 +106,36 @@ export default function App({ ideaService, settingsService }: AppProps) {
   }, [settings]);
 
   useEffect(() => {
-    if (pickedSeq > 0) {
-      pickedArticleRef.current?.focus();
+    const article = pickedArticleRef.current;
+    if (pickedSeq > 0 && article !== null) {
+      // Płynne przewinięcie pokazuje, gdzie na tablicy leży wylosowana karta.
+      article.focus({ preventScroll: true });
+      article.scrollIntoView?.({
+        block: 'nearest',
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+      });
     }
   }, [pickedSeq]);
 
   useLayoutEffect(() => {
-    const targetId = pendingHandleFocusRef.current;
-    if (targetId === null) {
+    const target = pendingHandleFocusRef.current;
+    if (target === null) {
       return;
     }
     pendingHandleFocusRef.current = null;
     const escapedId =
       typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
-        ? CSS.escape(targetId)
-        : targetId.replace(/["\\]/g, '\\$&');
+        ? CSS.escape(target.id)
+        : target.id.replace(/["\\]/g, '\\$&');
     boardSectionRef.current
       ?.querySelector<HTMLButtonElement>(`[data-reorder-handle="${escapedId}"]`)
-      ?.focus();
+      ?.focus({ preventScroll: target.preventScroll });
   }, [visibleIdeas]);
+
+  // Po przywróceniu fokusu: przewinięcie liczy się od docelowego miejsca karty.
+  useLayoutEffect(() => {
+    boardMotion.sync();
+  }, [boardMotion, visibleIdeas]);
 
   useLayoutEffect(() => {
     const section = boardSectionRef.current;
@@ -203,7 +220,7 @@ export default function App({ ideaService, settingsService }: AppProps) {
   }, [visibleIdeas, activePickedId]);
 
   const performMove = useCallback(
-    async (idea: Idea, target: MoveTarget) => {
+    async (idea: Idea, target: MoveTarget, source: 'keyboard' | 'pointer') => {
       setReorderError(null);
       const anchorId = 'before' in target ? target.before : target.after;
       const without = visibleIdeas.filter((item) => item.id !== idea.id);
@@ -216,7 +233,7 @@ export default function App({ ideaService, settingsService }: AppProps) {
         if (!moved) {
           return;
         }
-        pendingHandleFocusRef.current = idea.id;
+        pendingHandleFocusRef.current = { id: idea.id, preventScroll: source === 'pointer' };
         setReorderStatus(movedStatus(idea.title, nextPosition, total));
       } catch (error) {
         pendingHandleFocusRef.current = null;
@@ -241,7 +258,7 @@ export default function App({ ideaService, settingsService }: AppProps) {
       if (target === null) {
         return;
       }
-      void performMove(idea, target);
+      void performMove(idea, target, 'keyboard');
     },
     [performMove, visibleIdeas],
   );
@@ -268,12 +285,13 @@ export default function App({ ideaService, settingsService }: AppProps) {
       if (target === null) {
         return;
       }
-      void performMove(dragged, target);
+      void performMove(dragged, target, 'pointer');
     },
     [performMove, visibleIdeas],
   );
 
-  const { draggingId, overId, gridProps, offset } = useBoardDrag({
+  const { draggingId, overId, gridProps } = useBoardDrag({
+    motion: boardMotion,
     canDrop: canDropIdea,
     onDrop: handleDropIdea,
   });
@@ -290,6 +308,7 @@ export default function App({ ideaService, settingsService }: AppProps) {
           <div className="app-header__actions">
             <button
               type="button"
+              ref={addButtonRef}
               className="app-header__add"
               aria-haspopup="dialog"
               aria-label={UI_MESSAGES.addButton}
@@ -299,6 +318,7 @@ export default function App({ ideaService, settingsService }: AppProps) {
             </button>
             <button
               type="button"
+              ref={historyButtonRef}
               className="app-header__history"
               aria-haspopup="dialog"
               onClick={handleOpenHistory}
@@ -307,6 +327,7 @@ export default function App({ ideaService, settingsService }: AppProps) {
             </button>
             <button
               type="button"
+              ref={settingsButtonRef}
               className="app-header__settings"
               aria-label={UI_MESSAGES.settingsButton}
               aria-haspopup="dialog"
@@ -373,23 +394,14 @@ export default function App({ ideaService, settingsService }: AppProps) {
                 </button>
               </div>
             ) : (
-              <ul className="board-grid" {...gridProps}>
+              <ul ref={attachGrid} className="board-grid" {...gridProps}>
                 {visibleIdeas.map((idea) => {
                   const isPicked = activePickedId === idea.id;
                   const isDragging = draggingId === idea.id;
                   const isDropTarget = overId === idea.id;
                   const itemClassName = `board-grid__item${isDragging ? ' board-grid__item--dragging' : ''}${isDropTarget ? ' board-grid__item--drop-target' : ''}`;
                   return (
-                    <li
-                      key={idea.id}
-                      className={itemClassName}
-                      data-idea-id={idea.id}
-                      style={
-                        isDragging
-                          ? { transform: `translate3d(${offset.x}px, ${offset.y}px, 0)` }
-                          : undefined
-                      }
-                    >
+                    <li key={idea.id} className={itemClassName} data-idea-id={idea.id}>
                       <IdeaCard
                         idea={idea}
                         ideaService={ideaService}
@@ -414,6 +426,7 @@ export default function App({ ideaService, settingsService }: AppProps) {
             onClose={handleClosePanel}
             labelledBy={addDialogTitleId}
             title={UI_MESSAGES.addDialogTitle}
+            originRef={addButtonRef}
             initialFocus='input[name="title"]'
           >
             <QuickAdd
@@ -428,6 +441,7 @@ export default function App({ ideaService, settingsService }: AppProps) {
             onClose={handleClosePanel}
             labelledBy={historyDialogTitleId}
             title={UI_MESSAGES.historyDialogTitle}
+            originRef={historyButtonRef}
             titleRef={historyHeadingRef}
             initialFocus=".app-dialog__close"
           >
@@ -443,6 +457,7 @@ export default function App({ ideaService, settingsService }: AppProps) {
             onClose={handleClosePanel}
             labelledBy={settingsDialogTitleId}
             title={UI_MESSAGES.settingsDialogTitle}
+            originRef={settingsButtonRef}
             initialFocus=".app-dialog__close"
           >
             <SettingsPanel
