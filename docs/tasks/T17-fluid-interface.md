@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed (wdrożenie w tym samym PR przez Architekta, na prośbę Dawida; merge = akceptacja D30)
+done (PR #42, wdrożenie przez Architekta, 2026-12-24)
 
 ## Cel
 
